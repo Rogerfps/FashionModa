@@ -4,7 +4,7 @@ wwwroot\css\Cliente\ClienteEdit.css
 wwwroot\css\Cliente\ClienteIndex.css
 wwwroot\css\Cliente\ClienteSemana.css
 wwwroot\css\CuentasXCobrar\CuentasCreate.css
-wwwroot\css\CuentasXCobrar\CuentasDetails.css
+wwwroot\css\Proforma\ProformaIndex.css
 wwwroot\css\CuentasXCobrar\CuentasIndex.css
 wwwroot\css\Empresa\EmpresaDetails.css
 wwwroot\css\Empresa\EmpresasIndex.css
@@ -37,7 +37,7 @@ wwwroot\css\PedidoProveedor\PedidoResumen.css
 wwwroot\css\Proforma\ProformaAgregar.css
 wwwroot\css\Proforma\ProformaCreate.css
 wwwroot\css\Proforma\ProformaDetails.css
-wwwroot\css\Proforma\ProformaIndex.css
+wwwroot\css\CuentasXCobrar\CuentasDetails.css
 wwwroot\css\ProveedorV2\CreateProveedoresV2.css
 wwwroot\css\ProveedorV2\DetailsProveedoresV2.css
 wwwroot\css\ProveedorV2\IndexProveedorV2.css
@@ -197,13 +197,15 @@ wwwroot\lib\jquery\dist\jquery.slim.js
 wwwroot\lib\jquery\dist\jquery.slim.min.js
 wwwroot\lib\jquery\dist\jquery.slim.min.map
 wwwroot\lib\jquery\LICENSE.txt
+wwwroot\imagenes\ZapatosProveedor\dac62238-2675-4397-883a-b50b2c8fd48b.png
+wwwroot\imagenes\ZapatosProveedor\dbd06edf-b164-4482-919d-27b4ee1a4c6a.jpg
 C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\wwwroot\css\Cliente\ClienteCreate.css
 C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\wwwroot\css\Cliente\ClienteDetails.css
 C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\wwwroot\css\Cliente\ClienteEdit.css
 C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\wwwroot\css\Cliente\ClienteIndex.css
 C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\wwwroot\css\Cliente\ClienteSemana.css
 C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\wwwroot\css\CuentasXCobrar\CuentasCreate.css
-C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\wwwroot\css\CuentasXCobrar\CuentasDetails.css
+C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\wwwroot\css\Proforma\ProformaIndex.css
 C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\wwwroot\css\CuentasXCobrar\CuentasIndex.css
 C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\wwwroot\css\Empresa\EmpresaDetails.css
 C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\wwwroot\css\Empresa\EmpresasIndex.css
@@ -236,7 +238,7 @@ C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\wwwroot\css\PedidoProveed
 C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\wwwroot\css\Proforma\ProformaAgregar.css
 C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\wwwroot\css\Proforma\ProformaCreate.css
 C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\wwwroot\css\Proforma\ProformaDetails.css
-C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\wwwroot\css\Proforma\ProformaIndex.css
+C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\wwwroot\css\CuentasXCobrar\CuentasDetails.css
 C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\wwwroot\css\ProveedorV2\CreateProveedoresV2.css
 C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\wwwroot\css\ProveedorV2\DetailsProveedoresV2.css
 C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\wwwroot\css\ProveedorV2\IndexProveedorV2.css

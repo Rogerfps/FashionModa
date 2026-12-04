@@ -232,6 +232,8 @@ namespace FashionM.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+
+
         // DELETE
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -566,16 +568,18 @@ namespace FashionM.Controllers
         }
 
         [HttpGet]
-        public IActionResult BuscarProveedores(string term)
+        public async Task<IActionResult> BuscarProveedores(string term)
         {
             if (string.IsNullOrWhiteSpace(term))
                 return Json(new List<object>());
 
-            var proveedores = _context.ProveedoresCatalogo
+            term = term.Trim();
+
+            var proveedores = await _context.ProveedoresCatalogo
                 .Where(p =>
-                    p.Nombre.Contains(term) ||
-                    p.Codigo.Contains(term) ||
-                    p.Cedula.Contains(term)
+                    EF.Functions.ILike(p.Nombre, $"%{term}%") ||
+                    EF.Functions.ILike(p.Codigo, $"%{term}%") ||
+                    EF.Functions.ILike(p.Cedula, $"%{term}%")
                 )
                 .Take(10)
                 .Select(p => new
@@ -584,7 +588,7 @@ namespace FashionM.Controllers
                     nombre = p.Nombre,
                     codigo = p.Codigo
                 })
-                .ToList();
+                .ToListAsync();
 
             return Json(proveedores);
         }

@@ -28,13 +28,14 @@ namespace FashionM.Controllers
         // ==========================
         // LISTADO
         // ==========================
-     
+
         public async Task<IActionResult> Index(
             string? buscar,
             int? empresaId,
             DateTime? fechaInicio,
             DateTime? fechaFin,
-            string? estado)
+            string? estado,
+            int page = 1)
         {
             // Mantener la selección de empresa del sistema
             if (!Request.Query.ContainsKey("empresaId"))
@@ -46,6 +47,8 @@ namespace FashionM.Controllers
                     return RedirectToAction("SeleccionarEmpresa", "Home");
                 }
             }
+
+            int pageSize = 50;
 
             var query = _context.Proformas
                 .Include(p => p.Empresa)
@@ -118,8 +121,26 @@ namespace FashionM.Controllers
                 }
             }
 
+            // Total de registros después de aplicar los filtros
+            int totalRegistros = await query.CountAsync();
+
+            // Calcular total de páginas
+            int totalPaginas = (int)Math.Ceiling(
+                totalRegistros / (double)pageSize);
+
+            // Validar página solicitada
+            if (page < 1)
+                page = 1;
+
+            if (totalPaginas > 0 && page > totalPaginas)
+                page = totalPaginas;
+
+            // Obtener únicamente los registros de la página actual
             var proformas = await query
                 .OrderByDescending(p => p.Fecha)
+                .ThenByDescending(p => p.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .ToListAsync();
 
             // Datos para los filtros
@@ -133,8 +154,16 @@ namespace FashionM.Controllers
             ViewBag.FechaFin = fechaFin?.ToString("yyyy-MM-dd");
             ViewBag.Estado = estado;
 
+            // Datos para la paginación
+            ViewBag.PaginaActual = page;
+            ViewBag.TotalPaginas = totalPaginas;
+            ViewBag.TotalRegistros = totalRegistros;
+            ViewBag.PageSize = pageSize;
+
             return View(proformas);
         }
+
+
 
 
         // ==========================
@@ -195,6 +224,7 @@ namespace FashionM.Controllers
         // ==========================
         // AGREGAR PRODUCTO (POST)
         // ==========================
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> CrearZapato(
@@ -204,7 +234,8 @@ namespace FashionM.Controllers
             string[] tallas,
             int[] cantidades,
             decimal[] preciosVenta,
-            decimal descuentoProducto = 0)
+            string tipoDescuento = "Porcentaje",
+            decimal valorDescuento = 0)
         {
             if (tallas == null || cantidades == null || preciosVenta == null)
             {
@@ -218,9 +249,18 @@ namespace FashionM.Controllers
                 return RedirectToAction(nameof(AgregarProducto), new { id = proformaId });
             }
 
-            if (descuentoProducto < 0 || descuentoProducto > 100)
+            tipoDescuento = tipoDescuento?.Trim();
+
+            if (tipoDescuento != "Porcentaje" && tipoDescuento != "Monto")
             {
-                TempData["Error"] = "El descuento debe estar entre 0% y 100%.";
+                TempData["Error"] = "El tipo de descuento no es válido.";
+                return RedirectToAction(nameof(AgregarProducto), new { id = proformaId });
+            }
+
+            if (valorDescuento < 0 ||
+                (tipoDescuento == "Porcentaje" && valorDescuento > 100))
+            {
+                TempData["Error"] = "El valor del descuento no es válido.";
                 return RedirectToAction(nameof(AgregarProducto), new { id = proformaId });
             }
 
@@ -253,36 +293,47 @@ namespace FashionM.Controllers
 
                         await transaction.RollbackAsync();
 
-                        return RedirectToAction(nameof(AgregarProducto),
-                            new { id = proformaId });
+                        return RedirectToAction(nameof(AgregarProducto), new { id = proformaId });
                     }
 
                     if (inventario.Cantidad < cantidades[i])
                     {
                         TempData["Error"] =
-                            $"Stock insuficiente para {codigo}, talla {tallas[i]}. " +
-                            $"Disponible: {inventario.Cantidad}.";
+                            $"Stock insuficiente para {codigo}, talla {tallas[i]}. Disponible: {inventario.Cantidad}.";
 
                         await transaction.RollbackAsync();
 
-                        return RedirectToAction(nameof(AgregarProducto),
-                            new { id = proformaId });
+                        return RedirectToAction(nameof(AgregarProducto), new { id = proformaId });
                     }
 
                     decimal precio = preciosVenta[i];
 
-                    decimal subtotalBruto =
-                        cantidades[i] * precio;
+                    if (precio < 0)
+                    {
+                        TempData["Error"] = "El precio del producto no puede ser negativo.";
+                        await transaction.RollbackAsync();
+                        return RedirectToAction(nameof(AgregarProducto), new { id = proformaId });
+                    }
 
-                    decimal descuentoMonto =
-                        Math.Round(
-                            subtotalBruto * (descuentoProducto / 100m),
-                            2);
+                    // El descuento fijo se aplica por cada par.
+                    if (tipoDescuento == "Monto" && valorDescuento > precio)
+                    {
+                        TempData["Error"] =
+                            $"El descuento por par no puede ser mayor que el precio de la talla {tallas[i]}.";
 
-                    decimal subtotalFinal =
-                        subtotalBruto - descuentoMonto;
+                        await transaction.RollbackAsync();
 
-                    // Restar del inventario
+                        return RedirectToAction(nameof(AgregarProducto), new { id = proformaId });
+                    }
+
+                    decimal subtotalBruto = cantidades[i] * precio;
+
+                    decimal descuentoMonto = tipoDescuento == "Porcentaje"
+                        ? Math.Round(subtotalBruto * (valorDescuento / 100m), 2)
+                        : Math.Round(cantidades[i] * valorDescuento, 2);
+
+                    decimal subtotalFinal = subtotalBruto - descuentoMonto;
+
                     inventario.Cantidad -= cantidades[i];
 
                     var detalle = new ProformaDetalle
@@ -295,13 +346,15 @@ namespace FashionM.Controllers
                         Cantidad = cantidades[i],
                         PrecioUnitario = precio,
 
-                        // Descuento aplicado a esta línea
-                        DescuentoPorcentaje = descuentoProducto,
+                        TipoDescuento = tipoDescuento,
+                        ValorDescuento = valorDescuento,
+
+                        // Mantener los campos anteriores para compatibilidad.
+                        DescuentoPorcentaje = tipoDescuento == "Porcentaje"
+                            ? valorDescuento : 0,
+
                         DescuentoMonto = descuentoMonto,
-
-                        // Subtotal después del descuento del producto
                         SubTotal = subtotalFinal,
-
                         CantidadDevuelta = 0
                     };
 
@@ -310,25 +363,22 @@ namespace FashionM.Controllers
 
                 await _context.SaveChangesAsync();
 
-                // Recalcular todos los totales
                 await RecalcularTotalesProforma(proformaId);
 
                 await transaction.CommitAsync();
 
-                return RedirectToAction(nameof(AgregarProducto),
-                    new { id = proformaId });
+                return RedirectToAction(nameof(AgregarProducto), new { id = proformaId });
             }
             catch
             {
                 await transaction.RollbackAsync();
 
-                TempData["Error"] =
-                    "Ocurrió un error al agregar el producto.";
+                TempData["Error"] = "Ocurrió un error al agregar el producto.";
 
-                return RedirectToAction(nameof(AgregarProducto),
-                    new { id = proformaId });
+                return RedirectToAction(nameof(AgregarProducto), new { id = proformaId });
             }
         }
+
 
         // ==========================
         // AGREGAR COSTO ADICIONAL
@@ -428,6 +478,7 @@ namespace FashionM.Controllers
                 new { id = proformaId });
         }
 
+
         private async Task RecalcularTotalesProforma(int proformaId)
         {
             var proforma = await _context.Proformas
@@ -438,91 +489,174 @@ namespace FashionM.Controllers
             if (proforma == null)
                 return;
 
-            decimal subtotalProforma = 0;
+            decimal subtotalProductos = 0;
 
-            // =====================================
-            // 1. RECALCULAR PRODUCTOS Y DESCUENTOS
-            // =====================================
+            // 1. Recalcular cada producto considerando las devoluciones.
             foreach (var detalle in proforma.Detalles)
             {
                 int cantidadActual = Math.Max(
                     0,
                     detalle.Cantidad - detalle.CantidadDevuelta);
 
-                decimal subtotalBruto =
-                    cantidadActual * detalle.PrecioUnitario;
+                decimal subtotalBruto = cantidadActual * detalle.PrecioUnitario;
 
-                decimal descuentoDetalle = Math.Round(
-                    subtotalBruto *
-                    (detalle.DescuentoPorcentaje / 100m),
-                    2);
+                // Compatibilidad con proformas antiguas que solo guardaban porcentaje.
+                string tipo = detalle.TipoDescuento ?? "Porcentaje";
+
+                decimal valor = detalle.ValorDescuento;
+
+                if (valor == 0 && detalle.DescuentoPorcentaje > 0)
+                {
+                    tipo = "Porcentaje";
+                    valor = detalle.DescuentoPorcentaje;
+                }
+
+                decimal descuentoDetalle = 0;
+
+                if (tipo == "Porcentaje")
+                {
+                    valor = Math.Clamp(valor, 0, 100);
+
+                    descuentoDetalle = Math.Round(
+                        subtotalBruto * (valor / 100m), 2);
+                }
+                else if (tipo == "Monto")
+                {
+                    // El monto fijo es por par.
+                    decimal descuentoPorPar = Math.Min(
+                        Math.Max(0, valor),
+                        Math.Max(0, detalle.PrecioUnitario));
+
+                    descuentoDetalle = Math.Round(
+                        cantidadActual * descuentoPorPar, 2);
+                }
+
+                detalle.TipoDescuento = tipo;
+                detalle.ValorDescuento = valor;
+
+                // Mantener actualizado el campo anterior de porcentaje.
+                detalle.DescuentoPorcentaje = tipo == "Porcentaje"
+                    ? valor
+                    : 0;
 
                 detalle.DescuentoMonto = descuentoDetalle;
+                detalle.SubTotal = subtotalBruto - descuentoDetalle;
 
-                detalle.SubTotal =
-                    subtotalBruto - descuentoDetalle;
-
-                subtotalProforma += detalle.SubTotal;
+                subtotalProductos += detalle.SubTotal;
             }
 
-            // =====================================
-            // 2. DESCUENTO GENERAL SOLO A PRODUCTOS
-            // =====================================
-            proforma.DescuentoMonto = Math.Round(
-                subtotalProforma *
-                (proforma.DescuentoPorcentaje / 100m),
-                2);
+            // 2. Aplicar descuento general solamente a los productos.
+            string tipoGeneral = proforma.TipoDescuentoGeneral ?? "Porcentaje";
 
-            decimal subtotalConDescuento =
-                subtotalProforma - proforma.DescuentoMonto;
+            decimal valorGeneral = proforma.ValorDescuentoGeneral;
 
-            // =====================================
-            // 3. SUMAR COSTOS ADICIONALES
-            // =====================================
+            // Compatibilidad con proformas antiguas.
+            if (valorGeneral == 0 && proforma.DescuentoPorcentaje > 0)
+            {
+                tipoGeneral = "Porcentaje";
+                valorGeneral = proforma.DescuentoPorcentaje;
+            }
+
+            decimal descuentoGeneral = 0;
+
+            if (tipoGeneral == "Porcentaje")
+            {
+                valorGeneral = Math.Clamp(valorGeneral, 0, 100);
+
+                descuentoGeneral = Math.Round(
+                    subtotalProductos * (valorGeneral / 100m), 2);
+            }
+            else if (tipoGeneral == "Monto")
+            {
+                // El descuento general fijo se aplica una sola vez.
+                descuentoGeneral = Math.Min(
+                    Math.Max(0, valorGeneral),
+                    subtotalProductos);
+            }
+
+            proforma.TipoDescuentoGeneral = tipoGeneral;
+            proforma.ValorDescuentoGeneral = valorGeneral;
+
+            // Mantener actualizado el campo anterior de porcentaje.
+            proforma.DescuentoPorcentaje = tipoGeneral == "Porcentaje"
+                ? valorGeneral
+                : 0;
+
+            proforma.DescuentoMonto = descuentoGeneral;
+
+            // 3. Los costos adicionales no reciben descuentos.
             decimal totalCostosAdicionales =
                 proforma.CostosAdicionales.Sum(c => c.Monto);
 
-            // =====================================
-            // 4. TOTAL FINAL
-            // =====================================
+            // 4. Total final.
             proforma.Total =
-                subtotalConDescuento + totalCostosAdicionales;
+                subtotalProductos - descuentoGeneral + totalCostosAdicionales;
 
             await _context.SaveChangesAsync();
         }
+
+
 
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> AplicarDescuentoGeneral(
             int proformaId,
-            decimal descuentoPorcentaje)
+            string tipoDescuentoGeneral,
+            decimal valorDescuentoGeneral)
         {
             var proforma = await _context.Proformas
+                .Include(p => p.Detalles)
                 .FirstOrDefaultAsync(p => p.Id == proformaId);
 
             if (proforma == null)
                 return NotFound();
 
-            if (descuentoPorcentaje < 0 ||
-                descuentoPorcentaje > 100)
-            {
-                TempData["Error"] =
-                    "El descuento debe estar entre 0% y 100%.";
+            tipoDescuentoGeneral = tipoDescuentoGeneral?.Trim();
 
-                return RedirectToAction(nameof(AgregarProducto),
-                    new { id = proformaId });
+            if (tipoDescuentoGeneral != "Porcentaje" &&
+                tipoDescuentoGeneral != "Monto")
+            {
+                TempData["Error"] = "El tipo de descuento no es válido.";
+
+                return RedirectToAction(nameof(AgregarProducto), new { id = proformaId });
             }
 
+            if (valorDescuentoGeneral < 0 ||
+                (tipoDescuentoGeneral == "Porcentaje" && valorDescuentoGeneral > 100))
+            {
+                TempData["Error"] = "El valor del descuento no es válido.";
+
+                return RedirectToAction(nameof(AgregarProducto), new { id = proformaId });
+            }
+
+            // Calcular el subtotal actual de productos después del descuento individual.
+            decimal subtotalProductos = proforma.Detalles.Sum(d => d.SubTotal);
+
+            if (tipoDescuentoGeneral == "Monto" &&
+                valorDescuentoGeneral > subtotalProductos)
+            {
+                TempData["Error"] =
+                    "El descuento general no puede ser mayor que el subtotal de los productos.";
+
+                return RedirectToAction(nameof(AgregarProducto), new { id = proformaId });
+            }
+
+            proforma.TipoDescuentoGeneral = tipoDescuentoGeneral;
+            proforma.ValorDescuentoGeneral = valorDescuentoGeneral;
+
+            // Mantener compatibilidad con el campo anterior.
             proforma.DescuentoPorcentaje =
-                descuentoPorcentaje;
+                tipoDescuentoGeneral == "Porcentaje"
+                    ? valorDescuentoGeneral
+                    : 0;
 
             await _context.SaveChangesAsync();
 
             await RecalcularTotalesProforma(proformaId);
 
-            return RedirectToAction(nameof(AgregarProducto),
-                new { id = proformaId });
+            return RedirectToAction(nameof(AgregarProducto), new { id = proformaId });
         }
+
 
         // ==========================
         // ACTUALIZAR TOTAL
@@ -735,7 +869,7 @@ namespace FashionM.Controllers
         // DELETE
         // ==========================
         [HttpPost]
-        [Authorize(Roles = "Administrador")]
+        [Authorize(Roles = "Admin")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(int id)
         {
@@ -848,6 +982,7 @@ namespace FashionM.Controllers
         // ==========================
         // PDF
         // ==========================
+
         public async Task<IActionResult> GenerarPDF(int id)
         {
             var proforma = await _context.Proformas
@@ -860,10 +995,10 @@ namespace FashionM.Controllers
             if (proforma == null)
                 return NotFound();
 
-            // 🔽 NORMALIZAR NOMBRE
+            // NORMALIZAR NOMBRE DE EMPRESA
             string nombreEmpresa = proforma.Empresa.Nombre.ToLower().Trim();
 
-            // 🔽 SELECCIONAR LOGO
+            // SELECCIONAR LOGO
             string logo = nombreEmpresa switch
             {
                 "cocalza plus s.a" => "cocalza.png",
@@ -874,7 +1009,7 @@ namespace FashionM.Controllers
                 _ => "default.png"
             };
 
-            // 🔽 RUTA DEL LOGO
+            // RUTA DEL LOGO
             var logoPath = Path.Combine(_env.WebRootPath, "images", logo);
 
             if (!System.IO.File.Exists(logoPath))
@@ -882,79 +1017,166 @@ namespace FashionM.Controllers
                 logoPath = Path.Combine(_env.WebRootPath, "images", "default.png");
             }
 
-            // 🔥 AGRUPAR DETALLES (AQUÍ ESTÁ LA MAGIA)
+            // ==========================================
+            // AGRUPAR PRODUCTOS Y CALCULAR DESCUENTOS
+            // ==========================================
+
             var detallesAgrupados = proforma.Detalles
-    .GroupBy(d => new
-    {
-        d.InventarioCodigo,
-        d.Color,
-        d.PrecioUnitario,
-        d.DescuentoPorcentaje
-    })
-    .Select(g =>
-    {
-        int cantidadReal = g.Sum(x =>
-            Math.Max(0, x.Cantidad - x.CantidadDevuelta));
+                .GroupBy(d => new
+                {
+                    d.InventarioCodigo,
+                    d.Color,
+                    d.PrecioUnitario,
+                    d.TipoDescuento,
+                    d.ValorDescuento,
+                    d.DescuentoPorcentaje
+                })
+                .Select(g =>
+                {
+                    int cantidadReal = g.Sum(x =>
+                        Math.Max(0, x.Cantidad - x.CantidadDevuelta));
 
-        decimal subtotalBruto =
-            cantidadReal * g.Key.PrecioUnitario;
+                    decimal subtotalBruto =
+                        cantidadReal * g.Key.PrecioUnitario;
 
-        decimal descuentoProducto =
-            Math.Round(
-                subtotalBruto *
-                (g.Key.DescuentoPorcentaje / 100m),
-                2);
+                    // Compatibilidad con proformas antiguas
+                    string tipoDescuento = g.Key.TipoDescuento ?? "Porcentaje";
 
-        decimal subtotal =
-            subtotalBruto - descuentoProducto;
+                    decimal valorDescuento = g.Key.ValorDescuento;
 
-        return new
-        {
-            Codigo = g.Key.InventarioCodigo,
-            Color = g.Key.Color,
-            Cantidad = cantidadReal,
-            PrecioUnitario = g.Key.PrecioUnitario,
-            DescuentoPorcentaje = g.Key.DescuentoPorcentaje,
-            DescuentoMonto = descuentoProducto,
-            SubTotal = subtotal
-        };
-    })
-    // No mostrar productos completamente devueltos
-            .Where(x => x.Cantidad > 0)
-            .ToList();
+                    if (valorDescuento == 0 && g.Key.DescuentoPorcentaje > 0)
+                    {
+                        tipoDescuento = "Porcentaje";
+                        valorDescuento = g.Key.DescuentoPorcentaje;
+                    }
+
+                    decimal descuentoProducto = 0;
+
+                    string textoDescuento = "0%";
+
+                    if (tipoDescuento == "Monto")
+                    {
+                        // Descuento fijo por cada par
+                        decimal descuentoPorPar = Math.Min(
+                            Math.Max(0, valorDescuento),
+                            Math.Max(0, g.Key.PrecioUnitario));
+
+                        descuentoProducto = Math.Round(
+                            cantidadReal * descuentoPorPar, 2);
+
+                        textoDescuento = $"₡ {valorDescuento:N2} / par";
+                    }
+                    else
+                    {
+                        valorDescuento = Math.Clamp(valorDescuento, 0, 100);
+
+                        descuentoProducto = Math.Round(
+                            subtotalBruto * (valorDescuento / 100m), 2);
+
+                        textoDescuento = $"{valorDescuento:N2}%";
+                    }
+
+                    decimal subtotal = subtotalBruto - descuentoProducto;
+
+                    return new
+                    {
+                        Codigo = g.Key.InventarioCodigo,
+                        Color = g.Key.Color,
+                        Cantidad = cantidadReal,
+                        PrecioUnitario = g.Key.PrecioUnitario,
+                        TipoDescuento = tipoDescuento,
+                        ValorDescuento = valorDescuento,
+                        TextoDescuento = textoDescuento,
+                        DescuentoMonto = descuentoProducto,
+                        SubTotal = subtotal
+                    };
+                })
+                // No mostrar productos completamente devueltos
+                .Where(x => x.Cantidad > 0)
+                .ToList();
+
+            // ==========================================
+            // SUBTOTAL DE PRODUCTOS
+            // ==========================================
 
             var subtotalProductos = detallesAgrupados
                 .Sum(x => x.SubTotal);
 
-            var descuentoGeneral = Math.Round(
-                subtotalProductos *
-                (proforma.DescuentoPorcentaje / 100m),
-                2);
-
             var totalPares = detallesAgrupados
                 .Sum(x => x.Cantidad);
 
-            // Total de costos adicionales
+            // ==========================================
+            // DESCUENTO GENERAL
+            // ==========================================
+
+            string tipoDescuentoGeneral =
+                proforma.TipoDescuentoGeneral ?? "Porcentaje";
+
+            decimal valorDescuentoGeneral =
+                proforma.ValorDescuentoGeneral;
+
+            // Compatibilidad con proformas antiguas
+            if (valorDescuentoGeneral == 0 &&
+                proforma.DescuentoPorcentaje > 0)
+            {
+                tipoDescuentoGeneral = "Porcentaje";
+                valorDescuentoGeneral = proforma.DescuentoPorcentaje;
+            }
+
+            decimal descuentoGeneral = 0;
+
+            string textoDescuentoGeneral = "";
+
+            if (tipoDescuentoGeneral == "Monto")
+            {
+                // Descuento fijo aplicado una sola vez
+                descuentoGeneral = Math.Min(
+                    Math.Max(0, valorDescuentoGeneral),
+                    subtotalProductos);
+
+                textoDescuentoGeneral =
+                    $"Descuento general (₡ {valorDescuentoGeneral:N2})";
+            }
+            else
+            {
+                valorDescuentoGeneral = Math.Clamp(
+                    valorDescuentoGeneral, 0, 100);
+
+                descuentoGeneral = Math.Round(
+                    subtotalProductos *
+                    (valorDescuentoGeneral / 100m), 2);
+
+                textoDescuentoGeneral =
+                    $"Descuento general ({valorDescuentoGeneral:N2}%)";
+            }
+
+            // ==========================================
+            // COSTOS ADICIONALES
+            // ==========================================
+
             var costosAdicionales = proforma.CostosAdicionales
                 .ToList();
 
             var totalCostosAdicionales = costosAdicionales
                 .Sum(c => c.Monto);
 
-            // El descuento general se aplica únicamente a productos
-       
+            // ==========================================
+            // TOTALES
+            // ==========================================
 
-            // Total de productos después del descuento general
             var subtotalFinalProductos =
                 subtotalProductos - descuentoGeneral;
 
-            // Total de productos + costos adicionales
             var totalCalculado =
                 subtotalFinalProductos + totalCostosAdicionales;
 
             var primaryColor = "#0f172a";
             var accentColor = "#2563eb";
             var lightGray = "#f8fafc";
+
+            // ==========================================
+            // GENERAR PDF
+            // ==========================================
 
             var pdf = Document.Create(container =>
             {
@@ -970,55 +1192,101 @@ namespace FashionM.Controllers
                         {
                             content.Spacing(20);
 
-                            // 🔷 HEADER
+                            // HEADER
                             content.Item().Row(row =>
                             {
-                                row.ConstantItem(200).Height(100).Image(logoPath);
+                                row.ConstantItem(200)
+                                    .Height(100)
+                                    .Image(logoPath);
 
                                 row.RelativeItem().AlignRight().Column(c =>
                                 {
-                                    c.Item().Text("PROFORMA").FontSize(28).Bold().FontColor(primaryColor);
-                                    c.Item().Text($"N° {proforma.Numero}").FontSize(25).FontColor("#6b7280");
-                                    c.Item().Text(proforma.Fecha.ToLocalTime().ToString("dd/MM/yyyy"))
-                                        .FontSize(12).FontColor("#6b7280");
+                                    c.Item().Text("PROFORMA")
+                                        .FontSize(28)
+                                        .Bold()
+                                        .FontColor(primaryColor);
+
+                                    c.Item().Text($"N° {proforma.Numero}")
+                                        .FontSize(25)
+                                        .FontColor("#6b7280");
+
+                                    c.Item().Text(
+                                        proforma.Fecha.ToLocalTime()
+                                            .ToString("dd/MM/yyyy"))
+                                        .FontSize(12)
+                                        .FontColor("#6b7280");
                                 });
                             });
 
-                            // 🔷 EMPRESA / CLIENTE
+                            // EMPRESA / CLIENTE
                             content.Item().Row(row =>
                             {
-                                row.RelativeItem().Border(1).BorderColor("#e5e7eb").Padding(20).Column(c =>
-                                {
-                                    c.Item().Text("EMPRESA").Bold().FontSize(10).FontColor("#6b7280");
-                                    c.Item().Text(proforma.Empresa.Nombre).Bold().FontSize(12);
-                                    c.Item().Text($"Cédula: {proforma.Empresa.CedulaJuridica}");
-                                    c.Item().Text($"Tel: {proforma.Empresa.Telefono}");
-                                    c.Item().Text(proforma.Empresa.Direccion);
-                                });
+                                row.RelativeItem()
+                                    .Border(1)
+                                    .BorderColor("#e5e7eb")
+                                    .Padding(20)
+                                    .Column(c =>
+                                    {
+                                        c.Item().Text("EMPRESA")
+                                            .Bold()
+                                            .FontSize(10)
+                                            .FontColor("#6b7280");
+
+                                        c.Item().Text(proforma.Empresa.Nombre)
+                                            .Bold()
+                                            .FontSize(12);
+
+                                        c.Item().Text(
+                                            $"Cédula: {proforma.Empresa.CedulaJuridica}");
+
+                                        c.Item().Text(
+                                            $"Tel: {proforma.Empresa.Telefono}");
+
+                                        c.Item().Text(proforma.Empresa.Direccion);
+                                    });
 
                                 row.ConstantItem(15);
 
-                                row.RelativeItem().Border(1).BorderColor("#e5e7eb").Padding(12).Column(c =>
-                                {
-                                    c.Item().Text("CLIENTE").Bold().FontSize(10).FontColor("#6b7280");
+                                row.RelativeItem()
+                                    .Border(1)
+                                    .BorderColor("#e5e7eb")
+                                    .Padding(12)
+                                    .Column(c =>
+                                    {
+                                        c.Item().Text("CLIENTE")
+                                            .Bold()
+                                            .FontSize(10)
+                                            .FontColor("#6b7280");
 
-                                    c.Item().Text($"{proforma.Cliente.Nombre} {proforma.Cliente.Apellidos}")
-                                        .Bold().FontSize(12);
-                                    c.Item().Text($"Tel: {proforma.Cliente.Telefonos}");
-                                    c.Item().Text(proforma.Cliente.Direccion);
-                                    c.Item().Text($"Agente: {proforma.Cliente.Agente}");
-                                });
+                                        c.Item().Text(
+                                            $"{proforma.Cliente.Nombre} {proforma.Cliente.Apellidos}")
+                                            .Bold()
+                                            .FontSize(12);
+
+                                        c.Item().Text(
+                                            $"Tel: {proforma.Cliente.Telefonos}");
+
+                                        c.Item().Text(proforma.Cliente.Direccion);
+
+                                        c.Item().Text(
+                                            $"Agente: {proforma.AgenteVenta}");
+                                    });
                             });
 
-                            // 🔷 INFO EXTRA
+                            // INFORMACIÓN EXTRA
                             content.Item().Row(row =>
                             {
-                                row.RelativeItem().Text($"Facturado por: {proforma.FacturadoPor}");
-                                row.RelativeItem().Text($"Cajas: {proforma.NumeroCajas}");
-                                row.RelativeItem().Text($"Transporte: {proforma.Cliente.Transporte}");
+                                row.RelativeItem().Text(
+                                    $"Facturado por: {proforma.FacturadoPor}");
+
+                                row.RelativeItem().Text(
+                                    $"Cajas: {proforma.NumeroCajas}");
+
+                                row.RelativeItem().Text(
+                                    $"Transporte: {proforma.Cliente.Transporte}");
                             });
 
-                            // 🔷 TABLA (MISMO DISEÑO, SOLO CAMBIA DATA)
+                            // TABLA DE PRODUCTOS
                             content.Item().Table(table =>
                             {
                                 table.ColumnsDefinition(columns =>
@@ -1113,9 +1381,7 @@ namespace FashionM.Controllers
                                         .BorderColor("#e5e7eb")
                                         .Padding(6)
                                         .AlignRight()
-                                        .Text(item.DescuentoPorcentaje > 0
-                                            ? $"{item.DescuentoPorcentaje:N2}%"
-                                            : "0%");
+                                        .Text(item.TextoDescuento);
 
                                     table.Cell()
                                         .BorderBottom(1)
@@ -1126,8 +1392,7 @@ namespace FashionM.Controllers
                                 }
                             });
 
-
-                            // 🔷 RESUMEN DE TOTALES
+                            // RESUMEN DE TOTALES
                             content.Item()
                                 .AlignRight()
                                 .Width(320)
@@ -1136,47 +1401,46 @@ namespace FashionM.Controllers
                                     total.Spacing(5);
 
                                     total.Item()
-                                    .BorderTop(2)
-                                    .BorderColor("#e5e7eb");
+                                        .BorderTop(2)
+                                        .BorderColor("#e5e7eb");
 
                                     // TOTAL DE PARES
                                     total.Item().Row(row =>
                                     {
                                         row.RelativeItem()
-                                        .Text("TOTAL DE PARES")
-                                        .Bold()
-                                        .FontSize(11);
+                                            .Text("TOTAL DE PARES")
+                                            .Bold()
+                                            .FontSize(11);
 
                                         row.RelativeItem()
-                                        .AlignRight()
-                                        .Text(totalPares.ToString())
-                                        .Bold()
-                                        .FontSize(11);
+                                            .AlignRight()
+                                            .Text(totalPares.ToString())
+                                            .Bold()
+                                            .FontSize(11);
                                     });
 
                                     // SUBTOTAL DE PRODUCTOS
                                     total.Item().Row(row =>
                                     {
                                         row.RelativeItem()
-                                        .Text("Subtotal de productos");
+                                            .Text("Subtotal de productos");
 
                                         row.RelativeItem()
-                                        .AlignRight()
-                                        .Text($"₡ {subtotalProductos:N2}");
+                                            .AlignRight()
+                                            .Text($"₡ {subtotalProductos:N2}");
                                     });
 
                                     // DESCUENTO GENERAL
-                                    if (proforma.DescuentoPorcentaje > 0)
+                                    if (descuentoGeneral > 0)
                                     {
                                         total.Item().Row(row =>
                                         {
                                             row.RelativeItem()
-                                            .Text(
-                                                $"Descuento general ({proforma.DescuentoPorcentaje:N2}%)");
+                                                .Text(textoDescuentoGeneral);
 
                                             row.RelativeItem()
-                                            .AlignRight()
-                                            .Text($"-₡ {descuentoGeneral:N2}");
+                                                .AlignRight()
+                                                .Text($"-₡ {descuentoGeneral:N2}");
                                         });
                                     }
 
@@ -1184,69 +1448,72 @@ namespace FashionM.Controllers
                                     if (costosAdicionales.Any())
                                     {
                                         total.Item()
-                                        .PaddingTop(5)
-                                        .Text("COSTOS ADICIONALES")
-                                        .Bold()
-                                        .FontSize(10);
+                                            .PaddingTop(5)
+                                            .Text("COSTOS ADICIONALES")
+                                            .Bold()
+                                            .FontSize(10);
 
                                         foreach (var costo in costosAdicionales)
                                         {
                                             total.Item().Row(row =>
                                             {
                                                 row.RelativeItem()
-                                                .Text(costo.Descripcion)
-                                                .FontSize(10);
+                                                    .Text(costo.Descripcion)
+                                                    .FontSize(10);
 
                                                 row.RelativeItem()
-                                                .AlignRight()
-                                                .Text($"₡ {costo.Monto:N2}")
-                                                .FontSize(10);
+                                                    .AlignRight()
+                                                    .Text($"₡ {costo.Monto:N2}")
+                                                    .FontSize(10);
                                             });
                                         }
 
                                         total.Item().Row(row =>
                                         {
                                             row.RelativeItem()
-                                            .Text("Total costos adicionales")
-                                            .Bold();
+                                                .Text("Total costos adicionales")
+                                                .Bold();
 
                                             row.RelativeItem()
-                                            .AlignRight()
-                                            .Text($"₡ {totalCostosAdicionales:N2}")
-                                            .Bold();
+                                                .AlignRight()
+                                                .Text($"₡ {totalCostosAdicionales:N2}")
+                                                .Bold();
                                         });
                                     }
 
                                     // TOTAL FINAL
                                     total.Item()
-                                    .PaddingTop(6)
-                                    .BorderTop(1)
-                                    .BorderColor("#e5e7eb")
-                                    .Row(row =>
-                                    {
-                                        row.RelativeItem()
-                                        .Text("TOTAL")
-                                        .Bold()
-                                        .FontSize(12);
+                                        .PaddingTop(6)
+                                        .BorderTop(1)
+                                        .BorderColor("#e5e7eb")
+                                        .Row(row =>
+                                        {
+                                            row.RelativeItem()
+                                                .Text("TOTAL")
+                                                .Bold()
+                                                .FontSize(12);
 
-                                        row.RelativeItem()
-                                        .AlignRight()
-                                        .Text($"₡ {proforma.Total:N2}")
-                                        .Bold()
-                                        .FontSize(18)
-                                        .FontColor(primaryColor);
-                                    });
+                                            row.RelativeItem()
+                                                .AlignRight()
+                                                .Text($"₡ {proforma.Total:N2}")
+                                                .Bold()
+                                                .FontSize(18)
+                                                .FontColor(primaryColor);
+                                        });
                                 });
 
-
-                            // 🔷 DETALLE
+                            // DETALLE
                             if (!string.IsNullOrWhiteSpace(proforma.Detalle))
                             {
                                 content.Item().Column(det =>
                                 {
-                                    det.Item().Text("DETALLE").Bold().FontSize(11).FontColor("#6b7280");
+                                    det.Item().Text("DETALLE")
+                                        .Bold()
+                                        .FontSize(11)
+                                        .FontColor("#6b7280");
 
-                                    det.Item().Background("#f9fafb")
+                                    det.Item()
+                                        .Background("#f9fafb")
                                         .Border(1)
                                         .BorderColor("#e5e7eb")
                                         .Padding(8)
@@ -1255,16 +1522,21 @@ namespace FashionM.Controllers
                                 });
                             }
 
-                            // 🔷 CUENTAS
-                            content.Item().Background(lightGray).Padding(10).Column(c =>
-                            {
-                                c.Item().Text("CUENTAS BANCARIAS").Bold().FontSize(11);
+                            // CUENTAS BANCARIAS
+                            content.Item()
+                                .Background(lightGray)
+                                .Padding(10)
+                                .Column(c =>
+                                {
+                                    c.Item().Text("CUENTAS BANCARIAS")
+                                        .Bold()
+                                        .FontSize(11);
 
-                                c.Item().Text($"BAC: {proforma.Empresa.CuentaBAC}");
-                                c.Item().Text($"BCR: {proforma.Empresa.CuentaBCR}");
-                                c.Item().Text($"BN: {proforma.Empresa.CuentaBN}");
-                                c.Item().Text($"SINPE: {proforma.Empresa.SimpeMovil}");
-                            });
+                                    c.Item().Text($"BAC: {proforma.Empresa.CuentaBAC}");
+                                    c.Item().Text($"BCR: {proforma.Empresa.CuentaBCR}");
+                                    c.Item().Text($"BN: {proforma.Empresa.CuentaBN}");
+                                    c.Item().Text($"SINPE: {proforma.Empresa.SimpeMovil}");
+                                });
                         });
                     });
 
@@ -1277,8 +1549,12 @@ namespace FashionM.Controllers
                 });
             }).GeneratePdf();
 
-            return File(pdf, "application/pdf", $"Proforma_{proforma.Id}.pdf");
+            return File(
+                pdf,
+                "application/pdf",
+                $"Proforma_{proforma.Id}.pdf");
         }
+
 
         // ==========================
         // BUSQUEDA DE CLIENTES

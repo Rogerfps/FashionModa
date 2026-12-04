@@ -1,18 +1,32 @@
-﻿@model Clientes
+﻿
+@model FashionM.Models.Clientes
+
+@using System.Linq
+@using FashionM.Models
 
 @{
     ViewData["Title"] = "Nuevo Cliente";
+
+    var empresas = ViewBag.Empresas as IEnumerable<Empresa>
+        ?? Enumerable.Empty<Empresa>();
+
+    var empresasCreditoCerrado =
+        ViewBag.EmpresasCreditoCerrado as int[]
+        ?? Array.Empty<int>();
 }
 
 <link rel="stylesheet" href="~/css/Cliente/ClienteCreate.css" />
 
 <!-- HEADER MINIMALISTA -->
 <div class="neo-header">
-    <div class="title-container d-flex justify-content-between align-items-center">
+    <div class="title-container d-flex justify-content-between align-items-center flex-wrap gap-3">
         <div>
             <h1 class="title-glow">Nuevo Cliente</h1>
-            <p class="text-muted mb-0" style="font-size: 0.9rem;">Ingresa la información del nuevo cliente</p>
+            <p class="text-muted mb-0" style="font-size: 0.9rem;">
+                Ingresa la información del nuevo cliente
+            </p>
         </div>
+
         <a asp-action="Index" class="back-link">
             <span>←</span> Volver al listado
         </a>
@@ -20,75 +34,132 @@
 </div>
 
 <div class="container-fluid px-4" style="max-width: 1200px; margin: 0 auto;">
+
     <div class="form-card">
-        <!-- Encabezado de creación -->
+
+        <!-- ENCABEZADO DE CREACIÓN -->
         <div class="create-header">
             <div class="create-icon">
                 ✨
             </div>
+
             <div class="create-title">
                 <h3>Registrar Nuevo Cliente</h3>
+
                 <div class="create-subtitle">
-                    Completa todos los campos obligatorios para crear un nuevo cliente en el sistema
+                    Completa la información del cliente.
+                    Los campos obligatorios deben estar completos.
                 </div>
             </div>
         </div>
 
-        <form asp-action="Create" method="post">
+        <form asp-action="Create"
+              method="post"
+              id="formCrearCliente">
+
             @Html.AntiForgeryToken()
 
-            <!-- Mostrar errores generales -->
-            <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+            <!-- ERRORES GENERALES -->
+            <div asp-validation-summary="ModelOnly"
+                 class="validation-summary text-danger mb-3">
+            </div>
 
             <div class="form-grid">
-                <!-- SECCIÓN 1: Identificación -->
+
+                <!-- SECCIÓN 1: IDENTIFICACIÓN -->
                 <div class="form-section">
+
                     <div class="section-title">
                         <span>🆔</span> Identificación
                     </div>
 
                     <div class="form-group-modern">
-                        <label asp-for="Cedula">Número de Cédula</label>
-                        <input asp-for="Cedula" class="form-control-modern" placeholder="Ej: 1-1234-5678" />
-                        <span asp-validation-for="Cedula" class="validation-message"></span>
+                        <label asp-for="Cedula">
+                            Número de Cédula
+                        </label>
+
+                        <input asp-for="Cedula"
+                               type="number"
+                               class="form-control-modern"
+                               placeholder="Ej: 112345678" />
+
+                        <span asp-validation-for="Cedula"
+                              class="validation-message">
+                        </span>
                     </div>
 
                     <div class="form-group-modern">
-                        <label asp-for="Codigo">Código de Cliente</label>
-                        <input asp-for="Codigo" class="form-control-modern" placeholder="Ej: CLT001" />
-                        <span asp-validation-for="Codigo" class="validation-message"></span>
+                        <label asp-for="Codigo">
+                            Código de Cliente
+                        </label>
+
+                        <input asp-for="Codigo"
+                               class="form-control-modern"
+                               placeholder="Ej: CLT001" />
+
+                        <span asp-validation-for="Codigo"
+                              class="validation-message">
+                        </span>
                     </div>
 
                     <div class="form-group-modern">
-                        <label asp-for="IDTipo">Tipo de Identificación</label>
+                        <label asp-for="IDTipo">
+                            Tipo de Identificación
+                        </label>
+
                         <select asp-for="IDTipo"
                                 asp-items="ViewBag.TiposIdentificacion"
                                 class="form-control-modern">
-                            <option value="">-- Seleccione tipo --</option>
+
+                            <option value="">
+                                -- Seleccione tipo --
+                            </option>
+
                         </select>
-                        <span asp-validation-for="IDTipo" class="validation-message"></span>
+
+                        <span asp-validation-for="IDTipo"
+                              class="validation-message">
+                        </span>
                     </div>
+
                 </div>
 
-                <!-- SECCIÓN 2: Nombre -->
+                <!-- SECCIÓN 2: NOMBRE -->
                 <div class="form-section">
+
                     <div class="section-title">
                         <span>👤</span> Nombre Completo
                     </div>
 
                     <div class="form-group-modern">
-                        <label asp-for="Nombre">Nombre</label>
-                        <input asp-for="Nombre" class="form-control-modern" placeholder="Nombre(s)" />
-                        <span asp-validation-for="Nombre" class="validation-message"></span>
+                        <label asp-for="Nombre">
+                            Nombre
+                        </label>
+
+                        <input asp-for="Nombre"
+                               class="form-control-modern"
+                               placeholder="Nombre(s)" />
+
+                        <span asp-validation-for="Nombre"
+                              class="validation-message">
+                        </span>
                     </div>
 
                     <div class="form-group-modern">
-                        <label asp-for="Apellidos">Apellidos</label>
-                        <input asp-for="Apellidos" class="form-control-modern" placeholder="Apellido(s)" />
-                        <span asp-validation-for="Apellidos" class="validation-message"></span>
+                        <label asp-for="Apellidos">
+                            Apellidos
+                        </label>
+
+                        <input asp-for="Apellidos"
+                               class="form-control-modern"
+                               placeholder="Apellido(s)" />
+
+                        <span asp-validation-for="Apellidos"
+                              class="validation-message">
+                        </span>
                     </div>
 
-                    <!-- Alias del cliente -->
+                    <!-- ALIAS -->
                     <div class="mb-3">
                         <label asp-for="Alias" class="form-label">
                             Alias / Grupo empresarial
@@ -99,158 +170,325 @@
                                placeholder="Ej. Grupo Pérez" />
 
                         <span asp-validation-for="Alias"
-                              class="text-danger"></span>
+                              class="text-danger">
+                        </span>
                     </div>
 
-                    <!-- Crédito por empresa -->
+                    <!-- CRÉDITO POR EMPRESA -->
                     <div class="card mt-4 mb-4">
+
                         <div class="card-header">
-                            <h5 class="mb-0">Estado del crédito por empresa</h5>
+                            <h5 class="mb-0">
+                                Estado del crédito por empresa
+                            </h5>
                         </div>
 
                         <div class="card-body">
+
                             <p class="text-muted">
-                                Marca las empresas en las que el cliente tendrá
-                                el crédito cerrado. Las demás quedarán abiertas.
+                                Marca las empresas en las que el cliente
+                                tendrá el crédito cerrado. Las demás
+                                quedarán abiertas.
                             </p>
 
-                            @foreach (var empresa in
-                                (IEnumerable<FashionM.Models.Empresa>)ViewBag.Empresas)
+                            @if (empresas.Any())
                             {
-                                var seleccionadas =
-                                    ViewBag.EmpresasCreditoCerrado as int[]
-                                    ?? Array.Empty<int>();
+                                foreach (var empresa in empresas)
+                                {
+                                    <div class="form-check mb-2">
 
-                                <div class="form-check mb-2">
-                                    <input class="form-check-input"
-                                           type="checkbox"
-                                           name="empresasCreditoCerrado"
-                                           value="@empresa.Id"
-                                           id="empresa_@empresa.Id"
-                                           checked="@seleccionadas.Contains(empresa.Id)" />
+                                        <input class="form-check-input"
+                                               type="checkbox"
+                                               name="empresasCreditoCerrado"
+                                               value="@empresa.Id"
+                                               id="empresa_@empresa.Id"
+                                               checked="@empresasCreditoCerrado.Contains(empresa.Id)" />
 
-                                    <label class="form-check-label"
-                                           for="empresa_@empresa.Id">
-                                        @empresa.Nombre
-                                        <span class="text-danger">
-                                            (Cerrar crédito)
-                                        </span>
-                                    </label>
+                                        <label class="form-check-label"
+                                               for="empresa_@empresa.Id">
+
+                                            @empresa.Nombre
+
+                                            <span class="text-danger">
+                                                (Cerrar crédito)
+                                            </span>
+
+                                        </label>
+
+                                    </div>
+                                }
+                            }
+                            else
+                            {
+                                <div class="alert alert-warning mb-0">
+                                    No hay empresas registradas.
+                                    No se puede configurar el crédito
+                                    por empresa.
                                 </div>
                             }
+
                         </div>
                     </div>
+
                 </div>
 
-                <!-- SECCIÓN 3: Contacto -->
+                <!-- SECCIÓN 3: CONTACTO -->
                 <div class="form-section">
+
                     <div class="section-title">
                         <span>📞</span> Contacto
                     </div>
 
                     <div class="form-group-modern">
-                        <label asp-for="Correo">Correo Electrónico</label>
-                        <input asp-for="Correo" class="form-control-modern" type="email" placeholder="cliente@email.com" />
-                        <span asp-validation-for="Correo" class="validation-message"></span>
+                        <label asp-for="Correo">
+                            Correo Electrónico
+                        </label>
+
+                        <input asp-for="Correo"
+                               type="email"
+                               class="form-control-modern"
+                               placeholder="cliente@email.com" />
+
+                        <span asp-validation-for="Correo"
+                              class="validation-message">
+                        </span>
                     </div>
 
                     <div class="form-group-modern">
-                        <label asp-for="Telefonos">Teléfonos</label>
-                        <input asp-for="Telefonos" class="form-control-modern" placeholder="8888-8888 / 2222-2222" />
-                        <span asp-validation-for="Telefonos" class="validation-message"></span>
+                        <label asp-for="Telefonos">
+                            Teléfonos
+                        </label>
+
+                        <input asp-for="Telefonos"
+                               class="form-control-modern"
+                               placeholder="8888-8888 / 2222-2222" />
+
+                        <span asp-validation-for="Telefonos"
+                              class="validation-message">
+                        </span>
                     </div>
 
                     <div class="form-group-modern">
-                        <label asp-for="Direccion">Dirección</label>
-                        <input asp-for="Direccion" class="form-control-modern" placeholder="Dirección exacta" />
-                        <span asp-validation-for="Direccion" class="validation-message"></span>
+                        <label asp-for="Direccion">
+                            Dirección
+                        </label>
+
+                        <input asp-for="Direccion"
+                               class="form-control-modern"
+                               placeholder="Dirección exacta" />
+
+                        <span asp-validation-for="Direccion"
+                              class="validation-message">
+                        </span>
                     </div>
+
                 </div>
 
-                <!-- SECCIÓN 4: Comercio -->
+                <!-- SECCIÓN 4: COMERCIO -->
                 <div class="form-section">
+
                     <div class="section-title">
                         <span>🏢</span> Comercio
                     </div>
 
                     <div class="form-group-modern">
-                        <label asp-for="Comercio">Nombre del Comercio</label>
-                        <input asp-for="Comercio" class="form-control-modern" placeholder="Razón social" />
-                        <span asp-validation-for="Comercio" class="validation-message"></span>
+                        <label asp-for="Comercio">
+                            Nombre del Comercio
+                        </label>
+
+                        <input asp-for="Comercio"
+                               class="form-control-modern"
+                               placeholder="Razón social" />
+
+                        <span asp-validation-for="Comercio"
+                              class="validation-message">
+                        </span>
                     </div>
 
                     <div class="form-group-modern">
-                        <label asp-for="ActividadEconomica">Actividad Económica</label>
-                        <input asp-for="ActividadEconomica" class="form-control-modern" placeholder="Actividad principal" />
-                        <span asp-validation-for="ActividadEconomica" class="validation-message"></span>
+                        <label asp-for="ActividadEconomica">
+                            Actividad Económica
+                        </label>
+
+                        <input asp-for="ActividadEconomica"
+                               class="form-control-modern"
+                               placeholder="Actividad principal" />
+
+                        <span asp-validation-for="ActividadEconomica"
+                              class="validation-message">
+                        </span>
                     </div>
+
                 </div>
 
-                <!-- SECCIÓN 5: Información Comercial (full width) -->
+                <!-- SECCIÓN 5: INFORMACIÓN COMERCIAL -->
                 <div class="form-section full-width">
+
                     <div class="section-title">
                         <span>📊</span> Información Comercial
                     </div>
 
-                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;">
+                    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem;">
+
                         <div class="form-group-modern">
-                            <label asp-for="Agente">Agente Asignado</label>
-                            <input asp-for="Agente" class="form-control-modern" placeholder="Nombre del agente" />
-                            <span asp-validation-for="Agente" class="validation-message"></span>
+                            <label asp-for="Agente">
+                                Agente Asignado
+                            </label>
+
+                            <input asp-for="Agente"
+                                   class="form-control-modern"
+                                   placeholder="Nombre del agente" />
+
+                            <span asp-validation-for="Agente"
+                                  class="validation-message">
+                            </span>
                         </div>
 
                         <div class="form-group-modern">
-                            <label asp-for="Transporte">Transporte</label>
-                            <input asp-for="Transporte" class="form-control-modern" placeholder="Método de transporte" />
-                            <span asp-validation-for="Transporte" class="validation-message"></span>
+                            <label asp-for="Transporte">
+                                Transporte
+                            </label>
+
+                            <input asp-for="Transporte"
+                                   class="form-control-modern"
+                                   placeholder="Método de transporte" />
+
+                            <span asp-validation-for="Transporte"
+                                  class="validation-message">
+                            </span>
                         </div>
 
                         <div class="form-group-modern">
-                            <label asp-for="Zona">Zona Geográfica</label>
-                            <input asp-for="Zona" class="form-control-modern" placeholder="Zona" />
-                            <span asp-validation-for="Zona" class="validation-message"></span>
+                            <label asp-for="Zona">
+                                Zona Geográfica
+                            </label>
+
+                            <input asp-for="Zona"
+                                   class="form-control-modern"
+                                   placeholder="Zona" />
+
+                            <span asp-validation-for="Zona"
+                                  class="validation-message">
+                            </span>
                         </div>
 
                         <div class="form-group-modern">
-                            <label asp-for="LimiteCredito">Límite de Crédito (₡)</label>
-                            <input asp-for="LimiteCredito" class="form-control-modern" step="0.01" placeholder="0.00" />
-                            <span asp-validation-for="LimiteCredito" class="validation-message"></span>
+                            <label asp-for="LimiteCredito">
+                                Límite de Crédito (₡)
+                            </label>
+
+                            <input asp-for="LimiteCredito"
+                                   type="number"
+                                   class="form-control-modern"
+                                   step="0.01"
+                                   min="0"
+                                   placeholder="0.00" />
+
+                            <span asp-validation-for="LimiteCredito"
+                                  class="validation-message">
+                            </span>
                         </div>
 
-                        <div class="mb-3">
-                            <label asp-for="Empresa" class="form-label"></label>
-                            <input asp-for="Empresa" class="form-control" />
-                            <span asp-validation-for="Empresa" class="text-danger"></span>
+                        <div class="form-group-modern">
+                            <label asp-for="Empresa">
+                                Empresas
+                            </label>
+
+                            <input asp-for="Empresa"
+                                   class="form-control-modern"
+                                   placeholder="Empresas del cliente" />
+
+                            <span asp-validation-for="Empresa"
+                                  class="validation-message">
+                            </span>
                         </div>
 
                     </div>
+
                 </div>
 
-                <!-- SECCIÓN 6: Estado -->
+                <!-- SECCIÓN 6: ESTADO -->
                 <div class="form-section full-width">
+
                     <div class="checkbox-wrapper">
-                        <input asp-for="Estado" class="checkbox-modern" type="checkbox" checked />
-                        <label asp-for="Estado" class="checkbox-label">
+
+                        <input asp-for="Estado"
+                               class="checkbox-modern"
+                               checked="checked" />
+
+                        <label asp-for="Estado"
+                               class="checkbox-label">
+
                             Cliente Activo
-                            <small class="d-block text-muted" style="font-size: 0.75rem; font-weight: normal;">
-                                Los clientes inactivos no aparecerán en búsquedas por defecto. Por defecto, los nuevos clientes están activos.
+
+                            <small class="d-block text-muted"
+                                   style="font-size: 0.75rem; font-weight: normal;">
+
+                                Los clientes inactivos no aparecerán
+                                en búsquedas por defecto.
+                                Los nuevos clientes se registran activos.
+
                             </small>
+
                         </label>
+
                     </div>
+
                 </div>
+
             </div>
 
-            
-
-            <!-- Botones de acción -->
+            <!-- BOTONES DE ACCIÓN -->
             <div class="action-buttons">
-                <a asp-action="Index" class="btn-neo-outline">
+
+                <a asp-action="Index"
+                   class="btn-neo-outline">
                     <span>←</span> Cancelar
                 </a>
-                <button type="submit" class="btn-create">
+
+                <button type="submit"
+                        class="btn-create"
+                        id="btnGuardarCliente">
+
                     <span>💾</span> Guardar Cliente
+
                 </button>
+
             </div>
+
         </form>
+
     </div>
 </div>
+
+<!-- VALIDACIONES -->
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const formulario = document.getElementById("formCrearCliente");
+            const botonGuardar = document.getElementById("btnGuardarCliente");
+
+            if (!formulario || !botonGuardar) return;
+
+            formulario.addEventListener("submit", function (event) {
+
+                // Evitar envíos si hay errores de validación
+                if (typeof $ !== "undefined" &&
+                    $.validator &&
+                    !$(formulario).valid()) {
+
+                    event.preventDefault();
+                    return;
+                }
+
+                // Evitar múltiples clics mientras se envía
+                botonGuardar.disabled = true;
+                botonGuardar.innerHTML = "<span>⏳</span> Guardando...";
+            });
+
+        });
+    </script>
+}

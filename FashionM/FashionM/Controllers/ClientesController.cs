@@ -33,8 +33,9 @@ namespace FashionM.Controllers
             int pageSize = 25;
             var clientes = _context.Clientes.AsQueryable();
 
-            
+
             // 🔍 BUSQUEDA GENERAL NORMALIZADA
+            // 🔍 BÚSQUEDA GENERAL NORMALIZADA
             if (!string.IsNullOrWhiteSpace(buscar))
             {
                 string buscarNormalizado = buscar
@@ -43,13 +44,20 @@ namespace FashionM.Controllers
                     .Replace(" ", "");
 
                 clientes = clientes.Where(c =>
-                    c.Codigo.ToLower().Replace("-", "").Replace(" ", "").Contains(buscarNormalizado) ||
-                    c.Nombre.ToLower().Replace("-", "").Replace(" ", "").Contains(buscarNormalizado) ||
-                    c.Apellidos.ToLower().Replace("-", "").Replace(" ", "").Contains(buscarNormalizado) ||
-                    (c.Alias != null && c.Alias.ToLower().Replace("-", "").Replace(" ", "").Contains(buscarNormalizado)) ||
-                    c.Agente.ToLower().Replace("-", "").Replace(" ", "").Contains(buscarNormalizado) ||
-                    c.Empresa.ToLower().Replace("-", "").Replace(" ", "").Contains(buscarNormalizado) ||
+                    (c.Codigo != null &&
+                     c.Codigo.ToLower().Replace("-", "").Replace(" ", "").Contains(buscarNormalizado)) ||
+
+                    (c.Nombre != null &&
+                     c.Nombre.ToLower().Replace("-", "").Replace(" ", "").Contains(buscarNormalizado)) ||
+
+                    (c.Apellidos != null &&
+                     c.Apellidos.ToLower().Replace("-", "").Replace(" ", "").Contains(buscarNormalizado)) ||
+
+                    (c.Alias != null &&
+                     c.Alias.ToLower().Replace("-", "").Replace(" ", "").Contains(buscarNormalizado)) ||
+
                     c.Cedula.ToString().Contains(buscarNormalizado) ||
+
                     (c.Telefonos != null &&
                      c.Telefonos.ToLower().Replace("-", "").Replace(" ", "").Contains(buscarNormalizado))
                 );

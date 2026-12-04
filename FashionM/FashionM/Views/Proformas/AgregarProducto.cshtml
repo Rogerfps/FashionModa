@@ -198,23 +198,43 @@
                 </div>
 
 
-                <!-- DESCUENTO PRODUCTO -->
-                <div class="col-md-2">
+                <!-- DESCUENTO INDIVIDUAL -->
+                <div class="col-12">
+                    <div class="border rounded p-3">
+                        <h6 class="mb-3">Descuento individual del producto</h6>
 
-                    <label class="form-label">
-                        Descuento %
-                    </label>
+                        <div class="row g-3 align-items-end">
+                            <div class="col-md-3">
+                                <label for="tipoDescuento" class="form-label">Modalidad</label>
+                                <select id="tipoDescuento" name="tipoDescuento" class="form-select">
+                                    <option value="Porcentaje">Porcentaje</option>
+                                    <option value="Monto">Monto fijo por par</option>
+                                </select>
+                            </div>
 
-                    <input type="number"
-                           name="descuentoProducto"
-                           id="descuentoProducto"
-                           class="form-control"
-                           value="0"
-                           min="0"
-                           max="100"
-                           step="0.01"
-                           placeholder="0" />
+                            <div class="col-md-3">
+                                <label for="descuentoProductoPorcentaje" class="form-label">Descuento (%)</label>
+                                <input type="number" id="descuentoProductoPorcentaje"
+                                       class="form-control" value="0" min="0" max="100"
+                                       step="0.01" />
+                            </div>
 
+                            <div class="col-md-3">
+                                <label for="descuentoProductoMonto" class="form-label">Descuento (₡ por par)</label>
+                                <input type="number" id="descuentoProductoMonto"
+                                       class="form-control" value="0" min="0"
+                                       step="0.01" disabled />
+                            </div>
+
+                            <div class="col-md-3">
+                                <small class="text-muted" id="ayudaDescuentoProducto">
+                                    El porcentaje se aplicará al precio de cada par.
+                                </small>
+                            </div>
+                        </div>
+
+                        <input type="hidden" id="valorDescuentoProducto" name="valorDescuento" value="0" />
+                    </div>
                 </div>
 
 
@@ -367,24 +387,26 @@
                             </td>
 
                             <td class="text-right">
-
-                                @if (item.DescuentoPorcentaje > 0)
+                                @if (item.DescuentoMonto > 0)
                                 {
-                                    <span>
-                                        @item.DescuentoPorcentaje.ToString("N2")%
-                                    </span>
-
+                                    @if (item.TipoDescuento == "Monto" && item.ValorDescuento > 0)
+                                    {
+                                        <span>₡ @item.ValorDescuento.ToString("N2") / par</span>
+                                    }
+                                    else
+                                    {
+                                        var porcentajeMostrar = item.ValorDescuento > 0
+                                            ? item.ValorDescuento
+                                            : item.DescuentoPorcentaje;
+                                        <span>@porcentajeMostrar.ToString("N2")%</span>
+                                    }
                                     <br />
-
-                                    <small>
-                                        -₡ @item.DescuentoMonto.ToString("N2")
-                                    </small>
+                                    <small>-₡ @item.DescuentoMonto.ToString("N2")</small>
                                 }
                                 else
                                 {
-                                    <span>0%</span>
+                                    <span>0</span>
                                 }
-
                             </td>
 
                             <td class="text-right fw-bold">
@@ -582,90 +604,109 @@
             decimal totalCostosAdicionales =
                 Model.CostosAdicionales?.Sum(c => c.Monto) ?? 0m;
 
-            decimal subtotalProductos =
-                Model.Total
-                - totalCostosAdicionales
-                + Model.DescuentoMonto;
+            // Subtotal de líneas después de descuentos individuales y antes del descuento general.
+            decimal subtotalProductos = Model.Detalles?.Sum(d => d.SubTotal) ?? 0m;
+
+            string tipoGeneralVista = string.IsNullOrWhiteSpace(Model.TipoDescuentoGeneral)
+                ? "Porcentaje"
+                : Model.TipoDescuentoGeneral;
+
+            decimal valorGeneralVista = Model.ValorDescuentoGeneral;
+            if (valorGeneralVista == 0 && Model.DescuentoPorcentaje > 0)
+            {
+                valorGeneralVista = Model.DescuentoPorcentaje;
+                tipoGeneralVista = "Porcentaje";
+            }
         }
 
         <div class="total-footer">
 
             <!-- SUBTOTAL DE PRODUCTOS -->
-            <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="resumen-linea">
                 <span>Subtotal de productos:</span>
-
-                <span>
-                    ₡ @subtotalProductos.ToString("N2")
-                </span>
+                <strong class="valor">₡ @subtotalProductos.ToString("N2")</strong>
             </div>
 
             <!-- DESCUENTO GENERAL -->
-            <div class="d-flex justify-content-between align-items-center mb-3">
+            <section class="resumen-descuento" aria-labelledby="tituloDescuentoGeneral">
+                <h6 id="tituloDescuentoGeneral">Descuento general de la proforma</h6>
 
                 <form asp-action="AplicarDescuentoGeneral"
                       method="post"
-                      class="d-flex align-items-center gap-2 flex-wrap">
+                      id="formDescuentoGeneral">
 
                     @Html.AntiForgeryToken()
+                    <input type="hidden" name="proformaId" value="@Model.Id" />
+
+                    <div class="descuento-contenido">
+                        <div class="descuento-campo">
+                            <label for="tipoDescuentoGeneral">Modalidad</label>
+                            <select id="tipoDescuentoGeneral"
+                                    name="tipoDescuentoGeneral"
+                                    class="form-select">
+                                <option value="Porcentaje" selected="@(tipoGeneralVista == "Porcentaje")">Porcentaje</option>
+                                <option value="Monto" selected="@(tipoGeneralVista == "Monto")">Monto fijo</option>
+                            </select>
+                        </div>
+
+                        <div class="descuento-campo">
+                            <label for="descuentoGeneralPorcentaje">Descuento (%)</label>
+                            <input type="number"
+                                   id="descuentoGeneralPorcentaje"
+                                   class="form-control"
+                                   value="@(tipoGeneralVista == "Porcentaje" ? valorGeneralVista.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "0")"
+                                   min="0" max="100" step="0.01" />
+                        </div>
+
+                        <div class="descuento-campo">
+                            <label for="descuentoGeneralMonto">Descuento (₡)</label>
+                            <input type="number"
+                                   id="descuentoGeneralMonto"
+                                   class="form-control"
+                                   value="@(tipoGeneralVista == "Monto" ? valorGeneralVista.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "0")"
+                                   min="0" step="0.01"
+                                   disabled />
+                        </div>
+
+                        <div class="descuento-campo">
+                            <label for="btnAplicarDescuentoGeneral">Acción</label>
+                            <button type="submit"
+                                    id="btnAplicarDescuentoGeneral"
+                                    class="btn btn-primary w-100">
+                                Aplicar
+                            </button>
+                        </div>
+                    </div>
 
                     <input type="hidden"
-                           name="proformaId"
-                           value="@Model.Id" />
+                           id="valorDescuentoGeneral"
+                           name="valorDescuentoGeneral"
+                           value="@valorGeneralVista.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" />
 
-                    <label for="descuentoGeneral">
-                        Descuento general:
-                    </label>
-
-                    <input type="number"
-                           id="descuentoGeneral"
-                           name="descuentoPorcentaje"
-                           value="@Model.DescuentoPorcentaje.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"
-                           min="0"
-                           max="100"
-                           step="0.01"
-                           class="form-control"
-                           style="width:100px;" />
-
-                    <span>%</span>
-
-                    <button type="submit"
-                            class="btn btn-sm btn-primary">
-                        Aplicar
-                    </button>
-
+                    <p class="descuento-ayuda mb-0" id="ayudaDescuentoGeneral">
+                        El porcentaje se aplica al subtotal de productos, sin incluir costos adicionales.
+                    </p>
                 </form>
 
-                <span class="text-danger">
-                    -₡ @Model.DescuentoMonto.ToString("N2")
-                </span>
-
-            </div>
+                <div class="descuento-aplicado">
+                    <span>Descuento aplicado:</span>
+                    <strong>-₡ @Model.DescuentoMonto.ToString("N2")</strong>
+                </div>
+            </section>
 
             <!-- COSTOS ADICIONALES -->
-            <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="resumen-linea">
                 <span>Costos adicionales:</span>
-
-                <span>
-                    +₡ @totalCostosAdicionales.ToString("N2")
-                </span>
+                <strong class="valor">+₡ @totalCostosAdicionales.ToString("N2")</strong>
             </div>
 
             <!-- TOTAL FINAL -->
-            <div class="d-flex justify-content-between align-items-center border-top pt-3">
-
+            <div class="resumen-total">
                 <strong>Total:</strong>
-
-                <strong class="fs-4">
-                    ₡ @Model.Total.ToString("N2")
-                </strong>
-
+                <strong>₡ @Model.Total.ToString("N2")</strong>
             </div>
 
         </div>
-
-
-
-       
 
     </div>
 
@@ -677,430 +718,317 @@
 @section Scripts {
 
     <script>
-
         let timeout = null;
 
-        const input =
-            document.getElementById(
-                "productoBuscar"
-            );
-
-        const lista =
-            document.getElementById(
-                "listaProductos"
-            );
-
-        const hidden =
-            document.getElementById(
-                "codigoProducto"
-            );
-
-        const color =
-            document.getElementById(
-                "colorSelect"
-            );
-
-        const detalle =
-            document.getElementById(
-                "detalleSelect"
-            );
-
+        const input = document.getElementById("productoBuscar");
+        const lista = document.getElementById("listaProductos");
+        const hidden = document.getElementById("codigoProducto");
+        const color = document.getElementById("colorSelect");
+        const detalle = document.getElementById("detalleSelect");
         let variantes = [];
 
+        // Descuento individual: el monto es por cada par.
+        const tipoDescuento = document.getElementById("tipoDescuento");
+        const descuentoProductoPorcentaje = document.getElementById("descuentoProductoPorcentaje");
+        const descuentoProductoMonto = document.getElementById("descuentoProductoMonto");
+        const valorDescuentoProducto = document.getElementById("valorDescuentoProducto");
+        const ayudaDescuentoProducto = document.getElementById("ayudaDescuentoProducto");
 
-        // ========================================
-        // BUSCAR PRODUCTO
-        // ========================================
+        // Descuento general: el monto se aplica una sola vez.
+        const tipoDescuentoGeneral = document.getElementById("tipoDescuentoGeneral");
+        const descuentoGeneralPorcentaje = document.getElementById("descuentoGeneralPorcentaje");
+        const descuentoGeneralMonto = document.getElementById("descuentoGeneralMonto");
+        const valorDescuentoGeneral = document.getElementById("valorDescuentoGeneral");
+        const ayudaDescuentoGeneral = document.getElementById("ayudaDescuentoGeneral");
+        const subtotalBaseGeneral = Number("@subtotalProductos.ToString(System.Globalization.CultureInfo.InvariantCulture)") || 0;
 
-        input.addEventListener(
-            "keyup",
-            function() {
-                clearTimeout(timeout);
+        function numero(valor) {
+            const n = Number.parseFloat(valor);
+            return Number.isFinite(n) ? n : 0;
+        }
 
-                let term = this.value;
+        function precioPromedioSeleccionado() {
+            const cantidades = document.querySelectorAll("#tablaTallas input[name^='cantidades']");
+            const precios = document.querySelectorAll("#tablaTallas input[name^='preciosVenta']");
+            let totalCantidad = 0;
+            let totalPrecio = 0;
 
-                timeout = setTimeout(() => {
-                    if (term.length < 1) {
-                        lista.innerHTML = "";
-                        return;
-                    }
-
-                    fetch(`/Proformas/BuscarProductos?term=${encodeURIComponent(term)}&proformaId=@Model.Id`)
-                        .then(r => r.json())
-                        .then(data => {
-                            lista.innerHTML = "";
-
-                            data.forEach(p => {
-                                let item =
-                                    document.createElement("a");
-
-                                item.className =
-                                    "list-group-item list-group-item-action";
-
-                                item.innerHTML =
-                                    `<strong>${p.codigo}</strong> - ${p.marca}`;
-
-                                item.onclick = () => {
-                                    input.value = p.codigo;
-
-                                    hidden.value = p.codigo;
-
-                                    lista.innerHTML = "";
-
-                                    cargarVariantes(p.codigo);
-                                };
-
-                                lista.appendChild(item);
-                            });
-                        });
-
-                }, 300);
+            cantidades.forEach((campo, i) => {
+                const cantidad = Math.max(0, numero(campo.value));
+                const precio = numero(precios[i]?.value);
+                totalCantidad += cantidad;
+                totalPrecio += cantidad * precio;
             });
 
+            if (totalCantidad > 0) return totalPrecio / totalCantidad;
 
-        // ========================================
-        // CARGAR VARIANTES
-        // ========================================
+            const preciosDisponibles = variantes
+                .filter(v => !color.value || v.color === color.value)
+                .filter(v => !detalle.value || (v.detalle || "").trim() === detalle.value.trim())
+                .map(v => numero(v.precio))
+                .filter(p => p > 0);
+
+            if (preciosDisponibles.length === 0) return 0;
+            return preciosDisponibles.reduce((a, b) => a + b, 0) / preciosDisponibles.length;
+        }
+
+        function actualizarDescuentoProducto(origen) {
+            const promedio = precioPromedioSeleccionado();
+            const esMonto = tipoDescuento.value === "Monto";
+
+            descuentoProductoPorcentaje.disabled = esMonto;
+            descuentoProductoMonto.disabled = !esMonto;
+
+            if (origen === "porcentaje" && !esMonto) {
+                const porcentaje = Math.min(100, Math.max(0, numero(descuentoProductoPorcentaje.value)));
+                descuentoProductoPorcentaje.value = porcentaje;
+                descuentoProductoMonto.value = promedio > 0 ? (promedio * porcentaje / 100).toFixed(2) : "0.00";
+            } else if (origen === "monto" && esMonto) {
+                const monto = Math.max(0, numero(descuentoProductoMonto.value));
+                descuentoProductoMonto.value = monto;
+                descuentoProductoPorcentaje.value = promedio > 0 ? (monto / promedio * 100).toFixed(2) : "0.00";
+            } else if (esMonto) {
+                const monto = Math.max(0, numero(descuentoProductoMonto.value));
+                descuentoProductoPorcentaje.value = promedio > 0 ? (monto / promedio * 100).toFixed(2) : "0.00";
+            } else {
+                const porcentaje = Math.min(100, Math.max(0, numero(descuentoProductoPorcentaje.value)));
+                descuentoProductoPorcentaje.value = porcentaje;
+                descuentoProductoMonto.value = promedio > 0 ? (promedio * porcentaje / 100).toFixed(2) : "0.00";
+            }
+
+            valorDescuentoProducto.value = esMonto
+                ? numero(descuentoProductoMonto.value)
+                : numero(descuentoProductoPorcentaje.value);
+
+            ayudaDescuentoProducto.textContent = esMonto
+                ? "El monto indicado se descontará por cada par seleccionado."
+                : "El porcentaje se aplicará al precio de cada par.";
+        }
+
+        tipoDescuento.addEventListener("change", () => actualizarDescuentoProducto("tipo"));
+        descuentoProductoPorcentaje.addEventListener("input", () => actualizarDescuentoProducto("porcentaje"));
+        descuentoProductoMonto.addEventListener("input", () => actualizarDescuentoProducto("monto"));
+
+        function actualizarDescuentoGeneral(origen) {
+            const esMonto = tipoDescuentoGeneral.value === "Monto";
+            descuentoGeneralPorcentaje.disabled = esMonto;
+            descuentoGeneralMonto.disabled = !esMonto;
+
+            if (origen === "porcentaje" && !esMonto) {
+                const porcentaje = Math.min(100, Math.max(0, numero(descuentoGeneralPorcentaje.value)));
+                descuentoGeneralPorcentaje.value = porcentaje;
+                descuentoGeneralMonto.value = (subtotalBaseGeneral * porcentaje / 100).toFixed(2);
+            } else if (origen === "monto" && esMonto) {
+                const monto = Math.max(0, numero(descuentoGeneralMonto.value));
+                descuentoGeneralMonto.value = monto;
+                descuentoGeneralPorcentaje.value = subtotalBaseGeneral > 0
+                    ? (monto / subtotalBaseGeneral * 100).toFixed(2) : "0.00";
+            } else if (esMonto) {
+                const monto = Math.max(0, numero(descuentoGeneralMonto.value));
+                descuentoGeneralPorcentaje.value = subtotalBaseGeneral > 0
+                    ? (monto / subtotalBaseGeneral * 100).toFixed(2) : "0.00";
+            } else {
+                const porcentaje = Math.min(100, Math.max(0, numero(descuentoGeneralPorcentaje.value)));
+                descuentoGeneralPorcentaje.value = porcentaje;
+                descuentoGeneralMonto.value = (subtotalBaseGeneral * porcentaje / 100).toFixed(2);
+            }
+
+            valorDescuentoGeneral.value = esMonto
+                ? numero(descuentoGeneralMonto.value)
+                : numero(descuentoGeneralPorcentaje.value);
+
+            ayudaDescuentoGeneral.textContent = esMonto
+                ? "El monto fijo se descuenta una sola vez del subtotal de productos."
+                : "El porcentaje se aplica al subtotal de productos, sin incluir costos adicionales.";
+        }
+
+        tipoDescuentoGeneral.addEventListener("change", () => actualizarDescuentoGeneral("tipo"));
+        descuentoGeneralPorcentaje.addEventListener("input", () => actualizarDescuentoGeneral("porcentaje"));
+        descuentoGeneralMonto.addEventListener("input", () => actualizarDescuentoGeneral("monto"));
+        actualizarDescuentoGeneral("inicio");
+
+        // Buscar producto.
+        input.addEventListener("keyup", function () {
+            clearTimeout(timeout);
+            const term = this.value;
+            if (!term.trim()) {
+                lista.innerHTML = "";
+                hidden.value = "";
+                return;
+            }
+
+            timeout = setTimeout(() => {
+                fetch(`/Proformas/BuscarProductos?term=${encodeURIComponent(term)}&proformaId=@Model.Id`)
+                    .then(r => {
+                        if (!r.ok) throw new Error("No se pudo buscar el producto.");
+                        return r.json();
+                    })
+                    .then(data => {
+                        lista.innerHTML = "";
+                        data.forEach(p => {
+                            const item = document.createElement("a");
+                            item.className = "list-group-item list-group-item-action";
+                            item.textContent = `${p.codigo} - ${p.marca}`;
+                            item.onclick = () => {
+                                input.value = p.codigo;
+                                hidden.value = p.codigo;
+                                lista.innerHTML = "";
+                                cargarVariantes(p.codigo);
+                            };
+                            lista.appendChild(item);
+                        });
+                    })
+                    .catch(error => alert(error.message));
+            }, 300);
+        });
 
         function cargarVariantes(codigo) {
             fetch(`/Proformas/ObtenerVariantes?codigo=${encodeURIComponent(codigo)}&proformaId=@Model.Id`)
-                .then(r => r.json())
+                .then(r => {
+                    if (!r.ok) throw new Error("No se pudieron cargar las variantes.");
+                    return r.json();
+                })
                 .then(data => {
                     variantes = data;
-
-                    llenarSelect(
-                        color,
-                        [...new Set(data.map(x => x.color))],
-                        "Seleccione"
-                    );
-
-                    detalle.innerHTML =
-                        `<option value="">(Sin detalle)</option>`;
-
-                    document.getElementById(
-                        "tablaTallas"
-                    ).innerHTML = "";
-                });
+                    llenarSelect(color, [...new Set(data.map(x => x.color))], "Seleccione");
+                    detalle.innerHTML = `<option value="">(Sin detalle)</option>`;
+                    document.getElementById("tablaTallas").innerHTML = "";
+                    actualizarDescuentoProducto("tipo");
+                })
+                .catch(error => alert(error.message));
         }
 
+        color.addEventListener("change", () => {
+            const filtradasColor = variantes.filter(v => v.color === color.value);
+            const unicos = [...new Set(filtradasColor.map(v => (v.detalle || "").trim()))];
+            llenarSelect(detalle, unicos, "(Sin detalle)");
 
-        // ========================================
-        // COLOR CHANGE
-        // ========================================
+            if (unicos.length === 1) {
+                detalle.value = unicos[0];
+                detalle.dispatchEvent(new Event("change"));
+            } else if (unicos.length === 0) {
+                renderTallas(filtradasColor);
+            } else {
+                document.getElementById("tablaTallas").innerHTML = "";
+            }
+            actualizarDescuentoProducto("tipo");
+        });
 
-        color.addEventListener(
-            "change",
-            () => {
-                let c = color.value;
-
-                let filtradasColor =
-                    variantes.filter(v =>
-                        v.color === c
-                    );
-
-                let detalles =
-                    filtradasColor.map(v =>
-                        v.detalle || ""
-                    );
-
-                let unicos =
-                    [...new Set(detalles)];
-
-                llenarSelect(
-                    detalle,
-                    unicos,
-                    "(Sin detalle)"
-                );
-
-                if (unicos.length === 1) {
-                    detalle.value = unicos[0];
-
-                    detalle.dispatchEvent(
-                        new Event("change")
-                    );
-                }
-
-                if (unicos.length === 0) {
-                    renderTallas(
-                        filtradasColor
-                    );
-                }
-            });
-
-
-        // ========================================
-        // DETALLE CHANGE
-        // ========================================
-
-        detalle.addEventListener(
-            "change",
-            () => {
-                let c = color.value;
-
-                let d = detalle.value;
-
-                let filtradas =
-                    variantes.filter(v =>
-                        v.color === c &&
-                        (v.detalle || "").trim()
-                        === (d || "").trim()
-                    );
-
-                renderTallas(filtradas);
-            });
-
-
-        // ========================================
-        // RENDER TALLAS
-        // ========================================
+        detalle.addEventListener("change", () => {
+            const filtradas = variantes.filter(v =>
+                v.color === color.value &&
+                (v.detalle || "").trim() === (detalle.value || "").trim()
+            );
+            renderTallas(filtradas);
+            actualizarDescuentoProducto("tipo");
+        });
 
         function renderTallas(data) {
             let html = `
-                        <table class="productos-table">
-
-                            <thead>
-
-                                <tr>
-
-                                    <th>Talla</th>
-
-                                    <th>Stock</th>
-
-                                    <th>Precio</th>
-
-                                    <th>Cantidad</th>
-
-                                </tr>
-
-                            </thead>
-
-                            <tbody>
-                    `;
+                <table class="productos-table">
+                    <thead><tr><th>Talla</th><th>Stock</th><th>Precio</th><th>Cantidad</th></tr></thead>
+                    <tbody>`;
 
             data.forEach((v, i) => {
-                let precio =
-                    Number(v.precio || 0);
-
+                const precio = numero(v.precio);
                 html += `
-                            <tr>
-
-                                <td>
-                                    ${v.talla}
-                                </td>
-
-                                <td>
-                                    ${v.stock ?? '-'}
-                                </td>
-
-                                <td>
-                                    ₡ ${precio.toFixed(2)}
-                                </td>
-
-                                <td>
-
-                                    <input type="hidden"
-                                           name="tallas[${i}]"
-                                           value="${v.talla}" />
-
-                                    <input type="hidden"
-                                           name="preciosCosto[${i}]"
-                                           value="${precio}" />
-
-                                    <input type="hidden"
-                                           name="preciosVenta[${i}]"
-                                           value="${precio}" />
-
-                                    <input type="number"
-                                           name="cantidades[${i}]"
-                                           min="0"
-                                           max="${v.stock ?? ''}"
-                                           class="form-control" />
-
-                                </td>
-
-                            </tr>
-                        `;
+                    <tr>
+                        <td>${v.talla}</td>
+                        <td>${v.stock ?? "-"}</td>
+                        <td>₡ ${precio.toFixed(2)}</td>
+                        <td>
+                            <input type="hidden" name="tallas[${i}]" value="${v.talla}" />
+                            <input type="hidden" name="preciosCosto[${i}]" value="${precio}" />
+                            <input type="hidden" name="preciosVenta[${i}]" value="${precio}" />
+                            <input type="number" name="cantidades[${i}]" min="0"
+                                   max="${v.stock ?? ""}" class="form-control cantidad-talla" />
+                        </td>
+                    </tr>`;
             });
 
-            html += `
-                            </tbody>
-
-                        </table>
-                    `;
-
-            document.getElementById(
-                "tablaTallas"
-            ).innerHTML = html;
+            html += `</tbody></table>`;
+            document.getElementById("tablaTallas").innerHTML = html;
+            document.querySelectorAll(".cantidad-talla").forEach(campo => {
+                campo.addEventListener("input", () => actualizarDescuentoProducto("tipo"));
+            });
+            actualizarDescuentoProducto("tipo");
         }
 
+        function llenarSelect(select, items, textoDefault) {
+            select.innerHTML = `<option value="">${textoDefault}</option>`;
+            items.forEach(valor => {
+                const option = document.createElement("option");
+                option.value = valor;
+                option.text = valor || "(Sin detalle)";
+                select.appendChild(option);
+            });
+        }
 
-        // ========================================
-        // SUBMIT
-        // ========================================
+        // Preparar y validar los arrays antes de enviar el formulario.
+        document.getElementById("formProforma").addEventListener("submit", function (e) {
+            const cantidades = [...document.querySelectorAll("#tablaTallas input[name^='cantidades']")];
+            const tallas = [...document.querySelectorAll("#tablaTallas input[name^='tallas']")];
+            const costos = [...document.querySelectorAll("#tablaTallas input[name^='preciosCosto']")];
+            const ventas = [...document.querySelectorAll("#tablaTallas input[name^='preciosVenta']")];
 
-        document.getElementById(
-            "formProforma"
-        ).addEventListener(
-            "submit",
-            function(e) {
-                let inputsCantidad =
-                    document.querySelectorAll(
-                        "input[name^='cantidades']"
-                    );
-
-                let inputsTalla =
-                    document.querySelectorAll(
-                        "input[name^='tallas']"
-                    );
-
-                let inputsCosto =
-                    document.querySelectorAll(
-                        "input[name^='preciosCosto']"
-                    );
-
-                let inputsVenta =
-                    document.querySelectorAll(
-                        "input[name^='preciosVenta']"
-                    );
-
-                let nuevasTallas = [];
-
-                let nuevasCantidades = [];
-
-                let nuevosCostos = [];
-
-                let nuevosVentas = [];
-
-
-                inputsCantidad.forEach(
-                    (input, index) => {
-                        let cantidad =
-                            parseInt(input.value);
-
-                        if (!isNaN(cantidad)
-                            && cantidad > 0) {
-                            nuevasTallas.push(
-                                inputsTalla[index].value
-                            );
-
-                            nuevasCantidades.push(
-                                cantidad
-                            );
-
-                            nuevosCostos.push(
-                                Number(
-                                    inputsCosto[index].value
-                                )
-                            );
-
-                            nuevosVentas.push(
-                                Number(
-                                    inputsVenta[index].value
-                                )
-                            );
-                        }
+            const seleccionadas = [];
+            cantidades.forEach((campo, i) => {
+                const cantidad = Number.parseInt(campo.value, 10);
+                if (Number.isInteger(cantidad) && cantidad > 0) {
+                    const maximo = campo.max ? Number(campo.max) : Infinity;
+                    if (cantidad > maximo) {
+                        campo.setCustomValidity("La cantidad supera el stock disponible.");
+                        campo.reportValidity();
+                        e.preventDefault();
+                        return;
+                    }
+                    seleccionadas.push({
+                        talla: tallas[i].value,
+                        cantidad,
+                        costo: costos[i].value,
+                        venta: ventas[i].value
                     });
-
-
-                if (nuevasCantidades.length === 0) {
-                    e.preventDefault();
-
-                    alert(
-                        "Debe ingresar al menos una cantidad mayor a 0"
-                    );
-
-                    return;
                 }
+            });
 
+            if (e.defaultPrevented) return;
+            if (seleccionadas.length === 0) {
+                e.preventDefault();
+                alert("Debe ingresar al menos una cantidad mayor a 0.");
+                return;
+            }
 
-                // ========================================
-                // VALIDAR DESCUENTO PRODUCTO
-                // ========================================
+            const esMonto = tipoDescuento.value === "Monto";
+            const valorDescuento = numero(valorDescuentoProducto.value);
+            if (valorDescuento < 0 || (!esMonto && valorDescuento > 100)) {
+                e.preventDefault();
+                alert(esMonto ? "El descuento por par no puede ser negativo." : "El descuento debe estar entre 0% y 100%.");
+                return;
+            }
 
-                const descuento =
-                    parseFloat(
-                        document.getElementById(
-                            "descuentoProducto"
-                        ).value
-                    ) || 0;
+            // El controlador recibe el valor en un único parámetro y la modalidad por separado.
+            valorDescuentoProducto.value = valorDescuento;
 
-                if (descuento < 0 || descuento > 100) {
-                    e.preventDefault();
+            // Retirar los campos dinámicos originales para enviar únicamente las tallas con cantidad.
+            [...this.querySelectorAll("input[name^='tallas'], input[name^='cantidades'], input[name^='preciosCosto'], input[name^='preciosVenta']")]
+                .forEach(campo => campo.remove());
 
-                    alert(
-                        "El descuento debe estar entre 0% y 100%."
-                    );
-
-                    return;
-                }
-
-
-                // LIMPIAR INPUTS VIEJOS
-
-                inputsCantidad.forEach(i => i.remove());
-
-                inputsTalla.forEach(i => i.remove());
-
-                inputsCosto.forEach(i => i.remove());
-
-                inputsVenta.forEach(i => i.remove());
-
-
-                // CREAR NUEVOS
-
-                nuevasTallas.forEach((t, i) => {
-                    this.insertAdjacentHTML(
-                        "beforeend",
-                        `
-                                    <input type="hidden"
-                                           name="tallas[${i}]"
-                                           value="${t}" />
-
-                                    <input type="hidden"
-                                           name="cantidades[${i}]"
-                                           value="${nuevasCantidades[i]}" />
-
-                                    <input type="hidden"
-                                           name="preciosCosto[${i}]"
-                                           value="${nuevosCostos[i]}" />
-
-                                    <input type="hidden"
-                                           name="preciosVenta[${i}]"
-                                           value="${nuevosVentas[i]}" />
-                                `
-                    );
+            seleccionadas.forEach((item, i) => {
+                const campos = [
+                    ["tallas", item.talla],
+                    ["cantidades", item.cantidad],
+                    ["preciosCosto", item.costo],
+                    ["preciosVenta", item.venta]
+                ];
+                campos.forEach(([nombre, valor]) => {
+                    const campo = document.createElement("input");
+                    campo.type = "hidden";
+                    campo.name = `${nombre}[${i}]`;
+                    campo.value = valor;
+                    this.appendChild(campo);
                 });
-
             });
-
-
-        // ========================================
-        // LLENAR SELECT
-        // ========================================
-
-        function llenarSelect(
-            select,
-            items,
-            textoDefault
-        ) {
-            select.innerHTML =
-                `<option value="">${textoDefault}</option>`;
-
-            items.forEach(i => {
-                let o =
-                    document.createElement(
-                        "option"
-                    );
-
-                o.value = i;
-
-                o.text =
-                    i || "(Sin detalle)";
-
-                select.appendChild(o);
-            });
-        }
-
+        });
     </script>
 
 }

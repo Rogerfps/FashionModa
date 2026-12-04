@@ -970,7 +970,14 @@ namespace FashionM.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("TipoDescuentoGeneral")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<decimal>("Total")
+                        .HasColumnType("numeric");
+
+                    b.Property<decimal>("ValorDescuentoGeneral")
                         .HasColumnType("numeric");
 
                     b.HasKey("Id");
@@ -1052,6 +1059,13 @@ namespace FashionM.Migrations
                     b.Property<string>("Talla")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<string>("TipoDescuento")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("ValorDescuento")
+                        .HasColumnType("numeric");
 
                     b.HasKey("Id");
 

@@ -28,6 +28,9 @@ namespace FashionM.Models
         public decimal DescuentoPorcentaje { get; set; }
         public decimal DescuentoMonto { get; set; }
 
+        public string TipoDescuento { get; set; } = "Porcentaje";
+        public decimal ValorDescuento { get; set; }
+
         public int CantidadDevuelta { get; set; }
     }
 }

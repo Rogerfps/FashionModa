@@ -35,20 +35,40 @@
 </div>
 
 <div class="container-fluid px-4" style="max-width: 1600px; margin: 0 auto;">
+    @if (TempData["Mensaje"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show mt-3"
+             role="alert">
+            <div class="d-flex align-items-center">
+                <span style="font-size: 24px; margin-right: 12px;">✅</span>
+                <div>
+                    <strong>¡Operación realizada correctamente!</strong>
+                    <div>@TempData["Mensaje"]</div>
+                </div>
+            </div>
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Cerrar">
+            </button>
+        </div>
+    }
 
     <!-- FILTROS -->
     <div class="filters-container">
-        <form asp-action="Index" method="get">
+        <form asp-action="Index" method="get" id="formFiltrosClientes">
             <div class="row g-3">
 
                 <div class="col-lg-4">
                     <div class="filter-label">Buscar</div>
                     <input type="text"
                            name="buscar"
+                           id="buscarClientes"
                            value="@Context.Request.Query["buscar"]"
                            class="filter-input w-100"
                            placeholder="Código, nombre, alias, cédula o teléfono"
-                           oninput="clearTimeout(window.t); window.t = setTimeout(() => this.form.submit(), 800);" />
+                           autocomplete="off" />
                 </div>
 
                 <div class="col-lg-2">
@@ -293,3 +313,29 @@
     }
 
 </div>
+
+<!-- BÚSQUEDA AUTOMÁTICA CON ESPERA -->
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const inputBuscar = document.getElementById("buscarClientes");
+        const formulario = document.getElementById("formFiltrosClientes");
+
+        if (!inputBuscar || !formulario) return;
+
+        let temporizador = null;
+
+        inputBuscar.addEventListener("input", function () {
+
+            // Cancelar el envío anterior si el usuario sigue escribiendo
+            clearTimeout(temporizador);
+
+            // Esperar 1 segundo después de la última tecla
+            temporizador = setTimeout(function () {
+                formulario.submit();
+            }, 2000);
+
+        });
+
+    });
+</script>
