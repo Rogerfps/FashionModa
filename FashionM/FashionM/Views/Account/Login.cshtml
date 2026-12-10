@@ -2,41 +2,64 @@
     ViewData["Title"] = "Iniciar Sesión";
 }
 
-<link rel="stylesheet" href="~/css/Home/Login.css" />
+<link rel="stylesheet" href="~/css/Home/Login.css" asp-append-version="true" />
 
 <div class="login-section">
+
+    <!-- Iluminación ambiental -->
+    <div class="ambient-light light-one"></div>
+    <div class="ambient-light light-two"></div>
+
+    <!-- Tarjeta de login -->
     <div class="login-card">
+
         <!-- Logo -->
         <div class="logo-container">
-            <img src="~/images/LogoDavid.png" alt="El David" class="logo-img" />
+            <img src="~/images/LogoDavid.png"
+                 alt="El David"
+                 class="logo-img" />
         </div>
 
         <!-- Título -->
         <h1 class="login-title">Bienvenido</h1>
 
+        <p class="login-subtitle">
+            Ingresa tus credenciales para continuar
+        </p>
+
         <!-- Formulario -->
-        <form method="post">
+        <form method="post" asp-controller="Account" asp-action="Login">
+
             <div class="form-group">
-                <label class="form-label">Usuario</label>
+                <label for="email" class="form-label">Usuario</label>
+
                 <input type="text"
+                       id="email"
                        name="email"
                        class="form-input"
                        placeholder="Escribe tu nombre"
+                       autocomplete="username"
                        required />
             </div>
 
             <div class="form-group">
-                <label class="form-label">Contraseña</label>
+                <label for="password" class="form-label">Contraseña</label>
+
                 <input type="password"
+                       id="password"
                        name="password"
                        class="form-input"
                        placeholder="••••••••"
+                       autocomplete="current-password"
                        required />
             </div>
 
+            <!-- Botón -->
             <button type="submit" class="login-button">
-                Iniciar Sesión
+                <span>Iniciar Sesión</span>
+                <span class="button-arrow">→</span>
             </button>
+
         </form>
 
         <!-- Mensaje de error -->
@@ -47,9 +70,11 @@
             </div>
         }
 
-        <!-- Texto adicional -->
+        <!-- Pie de página -->
         <div class="footer-text">
-            Sistema Informatico El David
+            Sistema Informático El David
         </div>
+
     </div>
+
 </div>

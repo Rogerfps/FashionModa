@@ -169,6 +169,7 @@ namespace FashionM.Controllers
         }
 
 
+
         [HttpPost]
         public async Task<IActionResult> Login(string email, string password)
         {
@@ -179,11 +180,17 @@ namespace FashionM.Controllers
                 false);
 
             if (result.Succeeded)
+            {
+                // Indicar que debe reproducirse el sonido de bienvenida
+                TempData["ReproducirBienvenida"] = "true";
+
                 return RedirectToAction("Index", "Home");
+            }
 
             ViewBag.Error = "Usuario o contraseña incorrectos";
             return View();
         }
+
 
         public async Task<IActionResult> Logout()
         {

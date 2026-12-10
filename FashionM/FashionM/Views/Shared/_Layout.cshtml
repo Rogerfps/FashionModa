@@ -65,15 +65,127 @@
     </div>
 
     <footer class="footer-modern">
-        <div class="footer-container">
-            <div>© @DateTime.UtcNow.Year · El David Create by Inside Networks</div>
-            <div>
-                <a asp-controller="Home" asp-action="Privacy">Privacidad</a>
-            </div>
-        </div>
-    </footer>
+    <div class="footer-container">
 
+        <div class="footer-brand">
+            <span class="footer-dot"></span>
+            <span>© @DateTime.Now.Year <strong>El David</strong></span>
+        </div>
+
+        <div class="footer-links">
+            <a asp-controller="Home" asp-action="Privacy">Privacidad</a>
+            <span class="footer-sep"></span>
+            <span class="footer-credit">Creado por <strong>Inside Networks</strong></span>
+        </div>
+
+    </div>
+</footer>
+
+    
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+    @* SONIDO DE BIENVENIDA *@
+    @if (TempData["ReproducirBienvenida"]?.ToString() == "true")
+    {
+        <script>
+                (() => {
+
+                    let audio;
+
+                    function reproducirBienvenida() {
+
+                        const AudioContext =
+                            window.AudioContext || window.webkitAudioContext;
+
+                        if (!AudioContext) return Promise.reject();
+
+                        audio = new AudioContext();
+
+                        const notas = [
+                            { frecuencia: 523.25, tiempo: 0 },
+                            { frecuencia: 659.25, tiempo: 0.13 },
+                            { frecuencia: 783.99, tiempo: 0.26 },
+                            { frecuencia: 1046.50, tiempo: 0.42 }
+                        ];
+
+                        notas.forEach(nota => {
+
+                            const oscilador = audio.createOscillator();
+                            const volumen = audio.createGain();
+
+                            oscilador.type = "sine";
+                            oscilador.frequency.value = nota.frecuencia;
+
+                            const inicio = audio.currentTime + nota.tiempo;
+
+                            volumen.gain.setValueAtTime(0.0001, inicio);
+
+                            volumen.gain.exponentialRampToValueAtTime(
+                                0.60, inicio + 0.04
+                            );
+
+                            volumen.gain.exponentialRampToValueAtTime(
+                                0.0001, inicio + 0.60
+                            );
+
+                            oscilador.connect(volumen);
+                            volumen.connect(audio.destination);
+
+                            oscilador.start(inicio);
+                            oscilador.stop(inicio + 0.36);
+                        });
+
+                        return audio.resume();
+                    }
+
+                    window.addEventListener("load", async () => {
+
+                        try {
+
+                            await reproducirBienvenida();
+
+                        } catch (error) {
+
+                            // Crear botón alternativo si Chrome bloquea el audio
+
+                            const boton = document.createElement("button");
+
+                            boton.innerHTML = "🔊 Reproducir bienvenida";
+
+                            boton.style.cssText = `
+                                position: fixed;
+                                bottom: 25px;
+                                right: 25px;
+                                z-index: 99999;
+                                padding: 13px 22px;
+                                border-radius: 30px;
+                                border: 1px solid #b8dfff;
+                                background: rgba(255,255,255,0.95);
+                                color: #0B2447;
+                                font-weight: 600;
+                                cursor: pointer;
+                                box-shadow: 0 5px 25px rgba(0,0,0,0.12);
+                            `;
+
+                            boton.onclick = async () => {
+
+                                try {
+                                    await reproducirBienvenida();
+                                    boton.remove();
+
+                                } catch (e) {
+                                    console.error(e);
+                                }
+                            };
+
+                            document.body.appendChild(boton);
+                        }
+
+                    });
+
+                })();
+        </script>
+    }
 
     @await RenderSectionAsync("Scripts", required: false)
 

@@ -315,13 +315,10 @@ C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\obj\Debug\net10.0\compres
 C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\obj\Debug\net10.0\compressed\4cztdj9s9l-{0}-10z14v6u6v-10z14v6u6v.gz
 C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\obj\Debug\net10.0\compressed\b6oc55srw3-{0}-x302172mu1-x302172mu1.gz
 C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\obj\Debug\net10.0\compressed\rjr3sqlv2s-{0}-gaux9yctye-gaux9yctye.gz
-C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\obj\Debug\net10.0\compressed\56ntv9plyv-{0}-ofy8j47nz8-ofy8j47nz8.gz
 C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\obj\Debug\net10.0\compressed\4uk0di121n-{0}-vupxtotpis-vupxtotpis.gz
-C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\obj\Debug\net10.0\compressed\3mwc4m7fdo-{0}-300mvdaz1r-300mvdaz1r.gz
 C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\obj\Debug\net10.0\compressed\r9gsgjjmag-{0}-bqyfs3yop9-bqyfs3yop9.gz
 C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\obj\Debug\net10.0\compressed\9r0k4cvm4c-{0}-3bbpnk5ikh-3bbpnk5ikh.gz
 C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\obj\Debug\net10.0\compressed\b7pf8d90al-{0}-fnt8yxs4vt-fnt8yxs4vt.gz
-C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\obj\Debug\net10.0\compressed\f8iidyv579-{0}-u7vkt54cv1-u7vkt54cv1.gz
 C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\obj\Debug\net10.0\compressed\xn6fgzfjpi-{0}-tcjuodc8kg-tcjuodc8kg.gz
 C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\obj\Debug\net10.0\compressed\g9tknyrlyk-{0}-wzwkp62htj-wzwkp62htj.gz
 C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\obj\Debug\net10.0\compressed\utpd64wfno-{0}-3hdcgnu77w-3hdcgnu77w.gz
@@ -350,3 +347,6 @@ C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\obj\Debug\net10.0\compres
 C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\obj\Debug\net10.0\compressed\dgf7ia6vy9-{0}-i69m19fw4v-i69m19fw4v.gz
 C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\obj\Debug\net10.0\compressed\7mvygr1q21-{0}-ktkj6bz9j4-ktkj6bz9j4.gz
 C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\obj\Debug\net10.0\compressed\uio25blgf0-{0}-dukg46nvp9-dukg46nvp9.gz
+C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\obj\Debug\net10.0\compressed\3mwc4m7fdo-{0}-aigj89ahqj-aigj89ahqj.gz
+C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\obj\Debug\net10.0\compressed\f8iidyv579-{0}-a1avioo5dd-a1avioo5dd.gz
+C:\Proyectos\FashionModa\FashionModa\FashionM\FashionM\obj\Debug\net10.0\compressed\56ntv9plyv-{0}-ce8v6frqm5-ce8v6frqm5.gz

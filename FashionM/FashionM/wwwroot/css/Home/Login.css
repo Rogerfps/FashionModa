@@ -1,8 +1,24 @@
-﻿:root {
-    --deep-blue: #0B2447;
-    --electric-blue: #576CBC;
-    --light-bg: #f8fafc;
+﻿
+/* =========================================
+   VARIABLES
+========================================= */
+
+@property --laser-angle {
+    syntax: '<angle>';
+    initial-value: 0deg;
+    inherits: false;
 }
+
+:root {
+    --deep-blue: #0B2447;
+    --electric-blue: #1677e8;
+    --cyan: #00c8ff;
+    --light-bg: #f5f8fc;
+}
+
+/* =========================================
+   FONDO PRINCIPAL
+========================================= */
 
 .login-section {
     min-height: calc(100vh - 150px);
@@ -10,143 +26,339 @@
     align-items: center;
     justify-content: center;
     padding: 2rem;
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    background: radial-gradient( circle at 15% 20%, rgba(36, 135, 255, .07), transparent 35% ), radial-gradient( circle at 85% 80%, rgba(0, 195, 255, .06), transparent 35% ), #f5f8fc;
 }
 
-.login-card {
-    background: white;
-    border-radius: 40px;
-    padding: 3rem 2.5rem;
-    box-shadow: 0 25px 50px -12px rgba(11, 36, 71, 0.15);
-    max-width: 450px;
-    width: 100%;
-    border: 1px solid rgba(11, 36, 71, 0.05);
+/* =========================================
+   LUCES AMBIENTALES SUTILES
+========================================= */
+
+.ambient-light {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(100px);
+    pointer-events: none;
+    z-index: -1;
 }
+
+.light-one {
+    width: 400px;
+    height: 400px;
+    background: rgba(30, 120, 255, .10);
+    top: -200px;
+    left: -150px;
+    animation: ambientOne 14s ease-in-out infinite alternate;
+}
+
+.light-two {
+    width: 450px;
+    height: 450px;
+    background: rgba(0, 190, 255, .08);
+    bottom: -220px;
+    right: -150px;
+    animation: ambientTwo 16s ease-in-out infinite alternate;
+}
+
+@keyframes ambientOne {
+    to {
+        transform: translate(220px, 180px);
+    }
+}
+
+@keyframes ambientTwo {
+    to {
+        transform: translate(-200px, -160px);
+    }
+}
+
+/* =========================================
+   TARJETA PRINCIPAL
+========================================= */
+
+.login-card {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    max-width: 450px;
+    padding: 3rem 2.5rem;
+    background: rgba(255, 255, 255, .97);
+    border-radius: 28px;
+    border: 1px solid #e8edf5;
+    box-shadow: 0 20px 60px rgba(11, 36, 71, .09), 0 5px 15px rgba(11, 36, 71, .03);
+    animation: cardAppear .8s ease-out both;
+}
+
+    /* =========================================
+   LÁSER QUE RECORRE EL BORDE
+========================================= */
+
+    .login-card::before {
+        content: "";
+        position: absolute;
+        inset: -2px;
+        border-radius: 30px;
+        padding: 2px;
+        background: conic-gradient( from var(--laser-angle), transparent 0deg, transparent 285deg, rgba(22, 119, 232, .15) 305deg, #1677e8 325deg, #00d4ff 340deg, #ffffff 345deg, #00d4ff 350deg, transparent 360deg );
+        -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+        -webkit-mask-composite: xor;
+        mask-composite: exclude;
+        pointer-events: none;
+        animation: laserRotate 5s linear infinite;
+    }
+
+    /* Resplandor exterior del láser */
+
+    .login-card::after {
+        content: "";
+        position: absolute;
+        inset: -3px;
+        border-radius: 32px;
+        padding: 3px;
+        background: conic-gradient( from var(--laser-angle), transparent 0deg 310deg, rgba(22, 119, 232, .2) 325deg, rgba(0, 190, 255, .55) 340deg, transparent 360deg );
+        filter: blur(8px);
+        opacity: .45;
+        -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+        -webkit-mask-composite: xor;
+        mask-composite: exclude;
+        pointer-events: none;
+        animation: laserRotate 5s linear infinite;
+    }
+
+@keyframes laserRotate {
+    to {
+        --laser-angle: 360deg;
+    }
+}
+
+@keyframes cardAppear {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* =========================================
+   LOGO
+========================================= */
 
 .logo-container {
     text-align: center;
-    margin-bottom: 2rem;
+    margin-bottom: 1.5rem;
 }
 
 .logo-img {
-    height: 200px;
+    height: 160px;
     width: auto;
-    border-radius: 12px;
-    box-shadow: 0 10px 25px -8px rgba(11, 36, 71, 0.2);
+    max-width: 100%;
+    object-fit: contain;
+    filter: drop-shadow( 0 5px 10px rgba(11, 36, 71, .10) );
 }
+
+/* =========================================
+   TÍTULO
+========================================= */
 
 .login-title {
     font-size: 2rem;
-    font-weight: 700;
-    background: linear-gradient(135deg, var(--deep-blue) 0%, var(--electric-blue) 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    margin-bottom: 2rem;
+    font-weight: 800;
+    color: var(--deep-blue);
+    margin-bottom: .4rem;
     text-align: center;
-    letter-spacing: -0.02em;
+    letter-spacing: -.8px;
 }
 
+.login-subtitle {
+    color: #718096;
+    text-align: center;
+    font-size: .9rem;
+    margin-bottom: 2rem;
+}
+
+/* =========================================
+   FORMULARIO
+========================================= */
+
 .form-group {
-    margin-bottom: 1.5rem;
+    margin-bottom: 1.4rem;
 }
 
 .form-label {
     display: block;
-    font-size: 0.85rem;
-    font-weight: 600;
+    font-size: .82rem;
+    font-weight: 700;
     color: var(--deep-blue);
-    margin-bottom: 0.3rem;
+    margin-bottom: .5rem;
     text-transform: uppercase;
-    letter-spacing: 0.3px;
+    letter-spacing: .5px;
 }
 
 .form-input {
     width: 100%;
-    padding: 0.8rem 1.2rem;
-    border: 2px solid #e2e8f0;
-    border-radius: 16px;
-    font-size: 1rem;
-    transition: all 0.2s;
-    background: #fafcff;
+    box-sizing: border-box;
+    padding: .9rem 1.1rem;
+    border: 1px solid #dce4ef;
+    border-radius: 12px;
+    font-size: .95rem;
+    color: var(--deep-blue);
+    background: #f8fafc;
+    outline: none;
+    transition: all .3s ease;
 }
 
-    .form-input:focus {
-        border-color: var(--electric-blue);
-        outline: none;
-        box-shadow: 0 0 0 4px rgba(87, 108, 188, 0.1);
+    .form-input::placeholder {
+        color: #a0aec0;
     }
 
     .form-input:hover {
-        border-color: var(--electric-blue);
+        border-color: #9bbce7;
+        background: #fff;
     }
+
+    .form-input:focus {
+        border-color: var(--electric-blue);
+        background: white;
+        box-shadow: 0 0 0 3px rgba(22, 119, 232, .09), 0 0 15px rgba(22, 119, 232, .07);
+    }
+
+/* =========================================
+   BOTÓN
+========================================= */
 
 .login-button {
     width: 100%;
-    background: linear-gradient(135deg, var(--deep-blue) 0%, var(--electric-blue) 100%);
-    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    padding: 1rem;
+    margin-top: 1.5rem;
     border: none;
-    border-radius: 30px;
-    padding: 0.9rem;
+    border-radius: 12px;
+    background: linear-gradient( 120deg, #0B2447, #174e91 );
+    color: white;
     font-size: 1rem;
-    font-weight: 600;
+    font-weight: 700;
     cursor: pointer;
-    transition: all 0.2s;
-    margin-top: 1rem;
-    box-shadow: 0 10px 20px -8px rgba(11, 36, 71, 0.3);
+    box-shadow: 0 8px 20px rgba(11, 36, 71, .17);
+    transition: all .3s ease;
 }
 
     .login-button:hover {
         transform: translateY(-2px);
-        box-shadow: 0 15px 25px -8px rgba(11, 36, 71, 0.4);
+        background: linear-gradient( 120deg, #123765, #1677e8 );
+        box-shadow: 0 10px 25px rgba(22, 119, 232, .25);
     }
 
-.error-message {
-    background: #fee2e2;
-    border: 1px solid #fecaca;
-    border-radius: 16px;
-    padding: 0.8rem 1rem;
-    color: #dc2626;
-    font-size: 0.9rem;
-    margin-top: 1.5rem;
-    text-align: center;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
+    .login-button:active {
+        transform: scale(.98);
+    }
+
+.button-arrow {
+    font-size: 1.3rem;
+    transition: transform .3s ease;
 }
 
-    .error-message::before {
-        content: "⚠️";
-        font-size: 1rem;
-    }
+.login-button:hover .button-arrow {
+    transform: translateX(5px);
+}
+
+/* =========================================
+   MENSAJE DE ERROR
+========================================= */
+
+.error-message {
+    background: #fff1f1;
+    border: 1px solid #fecaca;
+    border-radius: 12px;
+    padding: .9rem 1rem;
+    color: #dc2626;
+    font-size: .9rem;
+    margin-top: 1.5rem;
+    text-align: center;
+}
+
+/* =========================================
+   PIE DE PÁGINA
+========================================= */
 
 .footer-text {
     text-align: center;
     margin-top: 2rem;
-    color: #64748b;
-    font-size: 0.85rem;
+    color: #94a3b8;
+    font-size: .8rem;
+    letter-spacing: .3px;
 }
 
-    .footer-text a {
-        color: var(--deep-blue);
-        text-decoration: none;
-        font-weight: 500;
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 480px) {
+
+    .login-section {
+        min-height: 100vh;
+        padding: 1.2rem;
     }
 
-        .footer-text a:hover {
-            color: var(--electric-blue);
-            text-decoration: underline;
-        }
-
-@@media (max-width: 480px) {
     .login-card {
-        padding: 2rem 1.5rem;
+        padding: 2.2rem 1.5rem;
+        border-radius: 22px;
+    }
+
+    .logo-img {
+        height: 120px;
     }
 
     .login-title {
         font-size: 1.8rem;
     }
+}
 
-    .logo-img {
-        height: 100px;
+/* Reducir movimiento si el usuario lo prefiere */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
     }
+}
+
+
+/* =========================================
+   ANIMACIÓN DEL LOGO
+========================================= */
+
+.logo-img {
+    transform-origin: center;
+    animation: logoPulse 3.5s ease-in-out infinite;
+    will-change: transform, filter;
+}
+
+@keyframes logoPulse {
+    0%, 100% {
+        transform: scale(1);
+        filter: drop-shadow(0 3px 6px rgba(11, 36, 71, .10));
+    }
+
+    50% {
+        transform: scale(1.055);
+        filter: drop-shadow(0 0 8px rgba(22, 119, 232, .25)) drop-shadow(0 0 16px rgba(0, 190, 255, .15));
+    }
+}
+
+
+/* Fondo blanco detrás de la tarjeta de inicio de sesión */
+.login-section {
+    background: #ffffff !important;
+    background-image: none !important;
 }
